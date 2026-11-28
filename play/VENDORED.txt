@@ -1,4 +1,4 @@
-Rad Dad Arcade: github.com/rupret007/Turdanoid@da00a01bdbdab6c35fa25f422d032d4bf0697b3f
+Rad Dad Arcade: github.com/rupret007/Turdanoid@8b4b7cd3e8d38d8601ae22092581e123aa45df4a
 Original arcade material: same owner as RadDadSite. New chess modules/page and Chessground10.5.0: GPL-3.0-or-later. Spatial piece artwork by Maurizio Monge: MIT. chess.js 1.4.0: BSD-2-Clause. Stockfish.js 19.0.1: GPL-3.0. See assets/chess/credits.html, included licenses and corresponding-source archive.
-Generated with node scripts/sync-arcade.cjs --source ../Turdanoid da00a01bdbdab6c35fa25f422d032d4bf0697b3f. Edit the importer and scripts/arcade/, not play/.
+Generated with node scripts/sync-arcade.cjs --source ../Turdanoid 8b4b7cd3e8d38d8601ae22092581e123aa45df4a. Edit the importer and scripts/arcade/, not play/.
 No Stalemate recordings or private band-lab files are included.
