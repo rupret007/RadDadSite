@@ -561,7 +561,7 @@ html[data-show-phase="complete"] .show-moment {
     color: var(--lime);
 }
 
-.show-share__button:disabled {
+.show-share__button[aria-disabled="true"] {
     opacity: 0.6;
     cursor: wait;
 }

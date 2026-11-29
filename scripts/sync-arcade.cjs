@@ -112,11 +112,26 @@ try {
         .replace('Nine games. Zero dignity.', 'Pick a game. Beat your best.')
         .replace('Nine games • one sewer • Stalemate punk rock on every table', 'Nine free games. Sound effects optional. No sign-in.')
         .replace(/\s*<details class="changelog">[\s\S]*?<\/details>/, '');
-      const hangout = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Multiplayer online →</a>';
-      if (html.includes('<div class="arcade-hub-actions">')) {
-        const progress = '<div id="suite-progress-hub">';
-        html = replaceRequired(html, progress, hangout + '\n      ' + progress, 'Arcade Hub shortcuts');
+      const multiplayer = `<section class="arcade-multiplayer" aria-labelledby="arcade-multiplayer-title">
+      <div>
+        <h2 id="arcade-multiplayer-title">Play with friends</h2>
+        <p>Online multiplayer in a Game Night room.</p>
+      </div>
+      <a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Join Hang Out <span aria-hidden="true">→</span></a>
+    </section>`;
+      const heading = '<div class="arcade-grid-heading">';
+      const hubActions = /    <div class="arcade-hub-actions">\n([\s\S]*?)\n    <\/div>\n/;
+      const actions = html.match(hubActions);
+      if (actions) {
+        fs.copyFileSync(path.join(ROOT, 'scripts/arcade/arcade-hub.css'), path.join(stage, 'assets/arcade-hub.css'));
+        html = replaceRequired(html, heading, multiplayer + '\n\n    ' + heading, 'Arcade multiplayer entry');
+        html = html.replace(hubActions, '');
+        const footer = '    <p class="footer-note">';
+        html = replaceRequired(html, footer,
+          '    <div class="arcade-hub-actions" role="group" aria-label="Progress and shortcuts">\n' +
+          actions[1] + '\n    </div>\n' + footer, 'Arcade utilities');
       } else {
+        const hangout = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Multiplayer online →</a>';
         html = html.replace(/(<p class="arcade-mode-shortcut">.*?)(<\/p>)/, '$1 ' + hangout + '$2');
       }
       html = html.replace(/<body\b[^>]*>/, '$&\n<nav class="rad-arcade-nav" aria-label="Rad Dad"><a href="../"><img src="../RadDad_Logo.jpg" width="40" height="40" alt="">Rad Dad</a><a href="../#watch">Do your homework ↗</a></nav>');

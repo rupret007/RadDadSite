@@ -180,7 +180,7 @@ test.describe('homepage without JavaScript', () => {
         await announcement.getByRole('link', { name: 'Single player', exact: true }).click();
         await expect(page).toHaveURL(/\/play\/$/);
         await expect(page.getByRole('heading', { name: 'Rad Dad Arcade' })).toBeVisible();
-        const online = page.getByRole('link', { name: /Multiplayer online/ });
+        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Join Hang Out', exact: true });
         expect((await online.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await online.click();
         await expect(page).toHaveURL(destination);
@@ -229,4 +229,28 @@ test('short phone landscape keeps the focused booking section below the header',
         .getByRole('link', { name: 'Book', exact: true }).press('Enter');
     await expect(page.locator('#contact')).toBeFocused();
     await expect(page.locator('#contact-title')).toBeInViewport();
+});
+
+test('sharing keeps keyboard focus and prevents duplicate native requests', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.testShareCalls = 0;
+        Object.defineProperty(navigator, 'share', {
+            configurable: true,
+            value: () => {
+                window.testShareCalls += 1;
+                return new Promise((resolve, reject) => { window.cancelTestShare = reject; });
+            }
+        });
+    });
+    await page.goto('/');
+    const share = page.locator('[data-share-band]');
+    await share.press('Enter');
+    await expect(share).toHaveAttribute('aria-disabled', 'true');
+    await expect(share).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => window.testShareCalls)).toBe(1);
+    await page.evaluate(() => window.cancelTestShare(new DOMException('Canceled', 'AbortError')));
+    await expect(page.locator('[data-copy-band]')).toBeVisible();
+    await expect(share).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(share).toBeFocused();
 });
