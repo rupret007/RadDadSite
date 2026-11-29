@@ -112,7 +112,7 @@ try {
         .replace('Nine games. Zero dignity.', 'Pick a game. Beat your best.')
         .replace('Nine games • one sewer • Stalemate punk rock on every table', 'Nine free games. Sound effects optional. No sign-in.')
         .replace(/\s*<details class="changelog">[\s\S]*?<\/details>/, '');
-      const multiplayer = `<section class="arcade-multiplayer" aria-labelledby="arcade-multiplayer-title">
+      const multiplayer = `<section class="arcade-multiplayer" id="hub-multiplayer" tabindex="-1" aria-labelledby="arcade-multiplayer-title">
       <div>
         <h2 id="arcade-multiplayer-title">Play with friends</h2>
         <p>Online multiplayer in a Game Night room.</p>
@@ -123,6 +123,7 @@ try {
       const hubActions = /    <div class="arcade-hub-actions">\n([\s\S]*?)\n    <\/div>\n/;
       const actions = html.match(hubActions);
       if (actions) {
+          html = html.replace("injectSkipLink(document, 'hub-games')", "injectSkipLink(document, 'hub-multiplayer', 'Skip to play options')");
         fs.copyFileSync(path.join(ROOT, 'scripts/arcade/arcade-hub.css'), path.join(stage, 'assets/arcade-hub.css'));
         html = replaceRequired(html, heading, multiplayer + '\n\n    ' + heading, 'Arcade multiplayer entry');
         html = html.replace(hubActions, '');
