@@ -83,3 +83,13 @@ test('QR skip and section links move keyboard focus to their destinations', asyn
         expect(new URL(page.url()).hash).toBe(selector);
     }
 });
+
+test('the printed QR landing keeps a compact logo when styles fail', async ({ page }) => {
+    await page.route('**/*.css', route => route.abort('blockedbyclient'));
+    await page.goto('/qr/');
+    const logo = page.locator('#logo');
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveJSProperty('width', 56);
+    await expect(logo).toHaveJSProperty('height', 56);
+    await expect(page.getByRole('link', { name: 'Play solo', exact: true })).toBeVisible();
+});

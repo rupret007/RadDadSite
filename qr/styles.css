@@ -85,7 +85,9 @@
 .qr-intro { padding-block: clamp(2.5rem, 6vw, 5rem); }
 .qr-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(2.9rem, 6vw, 5.5rem); line-height: 1.1; text-transform: uppercase; }
 .qr-intro h1 span { color: var(--lime); }
-.qr-intro > p:not(.section-kicker) { max-width: 42rem; color: var(--muted); }
+.qr-intro > p:not(.section-kicker) { max-width: 42rem; color: var(--cream); font-size: clamp(1rem, 2.4vw, 1.12rem); line-height: 1.65; }
+.qr-page .qr-shows .section-heading { margin-bottom: 1.25rem; }
+.qr-page .qr-shows .section-heading__lede { max-width: 42rem; }
 .evergreen .qr-recording { padding-top: 0; }
 .qr-page .qr-shows { padding-block: 3rem; border-block: 1px solid var(--line); }
 .qr-page :is(.qr-shows, .qr-follow) h2 { margin: 0; font-family: var(--display); font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.2; text-transform: uppercase; }

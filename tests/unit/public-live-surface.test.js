@@ -93,6 +93,12 @@ describe('evergreen public band surfaces', () => {
         expect(qr.doc.querySelector('#next-show a[href="../play/"]')).not.toBeNull();
         expect(home.doc.querySelectorAll('.show-card--past')).toHaveLength(3);
     });
+    it.each(paths)('%s keeps the header logo at a small intrinsic size before CSS loads', async path => {
+        const { doc } = await page(path);
+        const logo = doc.querySelector('.brand__mark');
+        expect(logo.getAttribute('width')).toBe('56');
+        expect(logo.getAttribute('height')).toBe('56');
+    });
     it.each(paths)('%s has a valid local destination for every same-page hash', async path => {
         const { doc } = await page(path);
         for (const a of doc.querySelectorAll('a[href^="#"]')) {
