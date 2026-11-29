@@ -68,3 +68,18 @@ test.describe('QR without JavaScript', () => {
         await expect(page.locator('#next-show')).not.toContainText('September');
     });
 });
+
+test('QR skip and section links move keyboard focus to their destinations', async ({ page }) => {
+    await page.goto('/qr/');
+    for (const [name, selector] of [
+        ['Skip to main content', '#main-content'],
+        ['Listen', '#song'],
+        ['Watch', '#wildflower'],
+        ['Games & Hang Out', '#next-show']
+    ]) {
+        await page.getByRole('link', { name, exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator(selector)).toBeFocused();
+        expect(new URL(page.url()).hash).toBe(selector);
+    }
+});

@@ -101,4 +101,16 @@ describe('evergreen public band surfaces', () => {
         expect(doc.querySelectorAll('.header-socials a')).toHaveLength(3);
         expect(doc.querySelectorAll('form')).toHaveLength(0);
     });
+    it.each([
+        ['index.html', ['watch', 'hang-out', 'arcade', 'covers', 'band', 'shows', 'contact', 'join-show']],
+        ['qr/index.html', ['song', 'wildflower', 'next-show', 'follow']]
+    ])('%s exposes keyboard-focusable skip and section navigation targets', async (path, sectionIds) => {
+        const { doc } = await page(path);
+        expect(doc.getElementById('main-content')?.getAttribute('tabindex')).toBe('-1');
+        for (const id of sectionIds) {
+            const target = doc.getElementById(id);
+            expect(target, id).not.toBeNull();
+            expect(target.getAttribute('tabindex')).toBe('-1');
+        }
+    });
 });

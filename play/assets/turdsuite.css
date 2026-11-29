@@ -552,6 +552,9 @@ body label:has(input:is([type="checkbox"], [type="radio"])) {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .suite-skip-link { transition: none; }
+}
 .suite-live-region {
   position: absolute;
   width: 1px;
