@@ -885,7 +885,13 @@ for (const name of Object.keys(sfx)) {
   };
 }
 window.Suite?.setSoundSettingsPause?.(() => {
-  if (state === 'playing') doPause();
+  if (state === 'playing') {
+    // The native audio dialog takes focus while the paused game is behind it.
+    doPause(false);
+    document.getElementById('suite-audio-settings')?.addEventListener('close', () => {
+      if (state === 'paused') focusPauseDialog();
+    }, { once: true });
+  }
   return state === 'paused' ? tPause.querySelector('button') : null;
 });
 window.addEventListener('suite:audiochange', () => {
@@ -1994,13 +2000,14 @@ function beginRun(){
   announce(gameMode === 'boss' ? 'Boss Flush started.' : 'Game started. Break every brick.');
   maybeShowCoach();
 }
-function showOverlay(el){
+function focusPauseDialog(){
+  window.SuiteDialogFocus?.open(tPause, { initialFocus: '#btnResume', fallbackFocus: '#btnPause' });
+}
+function showOverlay(el, focusDialog = true){
   el.classList.add('show');
   el.removeAttribute('inert');
   el.setAttribute('aria-hidden', 'false');
-  if (el === tPause) {
-    window.SuiteDialogFocus?.open(el, { initialFocus: '#btnResume', fallbackFocus: '#btnPause' });
-  }
+  if (el === tPause && focusDialog) focusPauseDialog();
 }
 function hideOverlay(el){
   el.classList.remove('show');
@@ -2008,7 +2015,7 @@ function hideOverlay(el){
   el.setAttribute('aria-hidden', 'true');
   if (el === tPause) window.SuiteDialogFocus?.close(el);
 }
-function doPause(){ if(state!=='playing') return; state='paused'; paused=true; window.Suite?.setSoundPaused?.(true); stopAmbient(); showOverlay(tPause); syncPauseButton(); }
+function doPause(focusDialog = true){ if(state!=='playing') return; state='paused'; paused=true; window.Suite?.setSoundPaused?.(true); stopAmbient(); showOverlay(tPause, focusDialog); syncPauseButton(); }
 function doResume(){
   if(state!=='paused') return;
   state='playing';

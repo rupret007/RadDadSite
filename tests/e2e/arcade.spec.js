@@ -308,8 +308,13 @@ test('desktop Turdanoid keeps its HUD clear of the Rad Dad effects controls', as
         await expect.poll(() => page.evaluate(() => Suite.getSoundState().paused)).toBe(true);
         await dialog.getByRole('button', { name: 'Done' }).click();
         await expect(dialog).toBeHidden();
-        // Audio pauses the run, so its close returns focus to the pause menu.
-        const resume = page.getByRole('button', { name: 'RESUME', exact: true });
+        // Audio owns focus first. Closing it restores the pause dialog and its tab order.
+        const pause = page.locator('#pauseScreen');
+        const resume = pause.getByRole('button', { name: 'RESUME', exact: true });
+        await expect(resume).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(pause.getByRole('button', { name: 'QUIT TO MENU', exact: true })).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(resume).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(resume).toBeHidden();
