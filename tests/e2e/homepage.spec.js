@@ -123,6 +123,16 @@ test.describe('homepage without JavaScript', () => {
             body: '<!doctype html><html lang="en"><title>Hang Out</title><h1>Pick a nickname</h1></html>'
         }));
         await page.goto('/');
+        const spotlight = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
+        const join = spotlight.getByRole('link', { name: 'Join Hang Out', exact: true });
+        await expect(join).toBeVisible();
+        await expect(join).toHaveAttribute('href', destination);
+        await expect(spotlight.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/');
+        await join.click();
+        await expect(page).toHaveURL(destination);
+        await expect(page.getByRole('heading', { name: 'Pick a nickname' })).toBeVisible();
+        await page.goBack();
+
         const nav = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
         await nav.getByRole('link', { name: 'Hang Out', exact: true }).click();
         await expect(page).toHaveURL(/#hang-out$/);

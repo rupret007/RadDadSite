@@ -68,6 +68,9 @@
         const attempt = { frame, timer: null, onLoad: null, onError: null };
         openingAttempt = attempt;
         liveVideoFrame = frame;
+        if (document.activeElement === liveVideoRetry) {
+            liveVideoLink.focus({ preventScroll: true });
+        }
         liveVideoRetry.disabled = true;
         liveVideoStatus.textContent = 'Opening this video. You can also watch it on YouTube.';
 

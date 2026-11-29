@@ -133,6 +133,7 @@ for (const path of ['/', '/qr/']) {
             await page.keyboard.press('Enter');
             await expect.poll(() => attempts.length).toBe(2);
             await expect(controls.retry).toBeDisabled();
+            await expect(controls.fallback).toBeFocused();
             expect(await page.evaluate(() => window.__oldVideoFrame !== document.querySelector('[data-video-frame]'))).toBe(true);
             await page.evaluate(() => {
                 window.__oldVideoFrame.dispatchEvent(new Event('load'));

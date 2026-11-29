@@ -39,13 +39,20 @@ for (const path of ['/tap/', '/nfc/']) {
     test.describe(`${path} redirect shell without JavaScript`, () => {
         test.use({ javaScriptEnabled: false });
         test('its continue link is a 44px touch target', async ({ page }) => {
-            // The shell's meta refresh would move on to /qr/. A 204 answers that
-            // navigation with no content, so the browser keeps the shell on screen.
-            await page.route('**/qr/**', (route) => route.fulfill({ status: 204 }));
+            // Verify the shipped refresh separately from the manual fallback.
+            // A 204 on the target can leave Chromium waiting on the navigation.
+            await page.route(url => url.pathname === path, async (route) => {
+                const response = await route.fetch();
+                const source = await response.text();
+                const refresh = '<meta http-equiv="refresh" content="0; url=../qr/">';
+                expect(source).toContain(refresh);
+                await route.fulfill({ response, body: source.replace(refresh, '') });
+            });
             for (const [width, height] of [[375, 667], [844, 390]]) {
                 await page.setViewportSize({ width, height });
                 await page.goto(path);
                 const link = page.getByRole('link', { name: 'Continue to the music', exact: true });
+                await expect(link).toBeVisible();
                 const box = await link.boundingBox();
                 expect(box.height).toBeGreaterThanOrEqual(44);
                 expect(box.width).toBeGreaterThanOrEqual(44);
