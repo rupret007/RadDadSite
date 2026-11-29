@@ -227,7 +227,6 @@
       new MutationObserver(schedule).observe(hand, { childList:true });
       new ResizeObserver(schedule).observe(hand.parentElement);
     });
-    if (game === 'turdspades') handPager(document.querySelector('#youCards'));
     const host = document.querySelector(game === 'turdtris' ? '.game-grid' : '.play-area');
     if (host) new ResizeObserver(schedule).observe(host);
     watchFooters();

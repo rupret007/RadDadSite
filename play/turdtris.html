@@ -1590,8 +1590,8 @@ body.desktop-cabinet .status {
   .control-btn:active, .control-btn.is-pressed { transform: none; }
 }
 </style>
-<link rel="stylesheet" href="assets/mobile-fit.css?v=a79da528af0b2fcc">
-<script src="assets/mobile-fit.js?v=dc1d1c7f8ebcfef2" defer></script>
+<link rel="stylesheet" href="assets/mobile-fit.css?v=97b89a13c7357cb9">
+<script src="assets/mobile-fit.js?v=701f9bdab5acc037" defer></script>
 <link rel="stylesheet" href="assets/solo-play-finish.css?v=f69759dfca85cd7c">
 <link rel="stylesheet" href="assets/raddad-arcade.css?v=45bdcfda24a27162">
 </head>
@@ -4097,6 +4097,8 @@ window.addEventListener('blur', handleWindowBlur);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) handleWindowBlur();
 });
+window.addEventListener('orientationchange', handleWindowBlur);
+matchMedia('(orientation: landscape)').addEventListener('change', handleWindowBlur);
 
 if (canvas) {
   let touchStartX = 0;

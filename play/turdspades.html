@@ -1116,8 +1116,8 @@
       html[data-mobile-game="turdspades"] .seat-you .hand-guidance { height: 14px; line-height: 14px; }
     }
   </style>
-<link rel="stylesheet" href="assets/mobile-fit.css?v=a79da528af0b2fcc">
-<script src="assets/mobile-fit.js?v=dc1d1c7f8ebcfef2" defer></script>
+<link rel="stylesheet" href="assets/mobile-fit.css?v=97b89a13c7357cb9">
+<script src="assets/mobile-fit.js?v=701f9bdab5acc037" defer></script>
 <link rel="stylesheet" href="assets/suite-progress.css?v=90d3f1fc3aa82512">
 <link rel="stylesheet" href="assets/solo-play-finish.css?v=f69759dfca85cd7c">
 <style>
@@ -2321,7 +2321,7 @@ body.arcade[data-arcade-game="turdspades"] #trickPile .entry.winning strong {
 
     if (!/jsdom/i.test(navigator.userAgent)) {
       import('./games/turdspades-client.js?v=4f0ec34d37081d9f').catch(function () {});
-      import('./games/turdspades-phone-hand.js').then(({ layoutPhoneHand }) => {
+      import('./games/turdspades-phone-hand.js?v=9c2c226a8e57c262').then(({ layoutPhoneHand }) => {
         window.__tsPhoneHand = layoutPhoneHand;
         layoutPhoneCards();
         const handObserver = new ResizeObserver(layoutPhoneCards);
