@@ -13,7 +13,7 @@ This branch is the October 24 design preview for Travis. Keep it off main and th
 - `/nfc/`: legacy compatibility alias for `/qr/`; the current physical items use printed QR codes rather than NFC hardware.
 - `GPT/index.html`: old standalone source page now redirects to the homepage, rather than maintaining a second stale band site. It is still excluded from the clean deployment artifact.
 
-`#show` on the homepage identifies the dated September 19 past-show card. Old `#join-show` fragments lead to the show-updates area. Existing song, watch, follow and QR fragments remain valid.
+`#show` on the homepage identifies the dated September 19 past-show card. Old `#join-show` fragments lead to Past shows on the homepage or to its link on the QR landing. Existing song, watch, follow and QR fragments remain valid.
 
 ## Cover credits and factual boundaries
 

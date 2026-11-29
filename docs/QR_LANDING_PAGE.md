@@ -6,6 +6,6 @@ The current `/qr/` page is music-first and evergreen. It identifies Rad Dad as a
 
 The page retains all five current live-video URLs and existing direct-only versus inline-player distinctions. Apple Music's optional preview is loaded only after a click. Normal Apple Music, Amazon Music and YouTube links work without JavaScript. Header and footer socials use the same account URLs as the homepage.
 
-No upcoming date is invented. The show area links back to the main site's show updates and history. Expired flyers, directions, calendar invitations and running-order links are no longer promoted here. Legacy `#song`, `#wildflower`, `#next-show`, `#follow` and `#join-show` fragments still resolve.
+No upcoming date is invented. The Past shows link opens the homepage show history. The Games & Hang Out section retains the `#next-show` fragment for older links, and `#join-show` goes to Past shows. Expired flyers, directions, calendar invitations and running-order links are no longer promoted here. Legacy `#song`, `#wildflower`, `#next-show`, `#follow` and `#join-show` fragments still resolve.
 
 Both public pages use the root `styles.css`, shared evergreen overrides at `qr/styles.css`, the shared `script.js` and `live-video.js`. The old QR reveal script and September show-state controller are not loaded. See [the evergreen assessment](EVERGREEN_AUDIT.md) and [production deployment runbook](production-deployment.md) for testing and publication boundaries.

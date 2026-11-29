@@ -93,3 +93,15 @@ test('the printed QR landing keeps a compact logo when styles fail', async ({ pa
     await expect(logo).toHaveJSProperty('height', 56);
     await expect(page.getByRole('link', { name: 'Play solo', exact: true })).toBeVisible();
 });
+
+test('legacy printed show link leads to the Rad Dad show history', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tap/?utm_source=printed#join-show');
+    await expect(page).toHaveURL(/\/qr\/\?utm_source=printed#join-show$/);
+    const pastShows = page.getByRole('link', { name: 'Past shows', exact: true });
+    await expect(pastShows).toHaveAttribute('id', 'join-show');
+    await expect(pastShows).toBeInViewport({ ratio: 1 });
+    await pastShows.click();
+    await expect(page).toHaveURL(/\/#join-show$/);
+    await expect(page.getByRole('heading', { name: /Past shows/ })).toBeVisible();
+});
