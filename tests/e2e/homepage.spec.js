@@ -119,6 +119,20 @@ for (const width of [320, 390, 768, 980, 981, 1440]) {
 test.describe('homepage without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
+    test('booking and navigation are readable when stylesheets are blocked', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.route('**/*.css', route => route.abort('blockedbyclient'));
+        await page.goto('/');
+        await expect(page.locator('#logo')).toHaveJSProperty('width', 56);
+        const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+        expect(await nav.textContent()).toMatch(/Videos\s+Hang Out\s+Arcade/);
+        await nav.getByRole('link', { name: 'Book', exact: true }).press('Enter');
+        await expect(page.locator('#contact')).toBeFocused();
+        const actions = page.getByRole('group', { name: 'Show booking' });
+        expect(await actions.textContent()).toMatch(/Email about a show\s+Call[^\n]*\s+rad\.dad\.band@gmail\.com/);
+        await expect(actions.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:+12146970584');
+    });
+
     test('the Hang Out menu and announcement lead to guest entry, with separate arcade access', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         const destination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad';
@@ -205,4 +219,14 @@ test('keyboard navigation focuses the main content and names the Homework destin
     await expect(page.locator('#shows').getByRole('heading', { name: /Past shows/ })).toBeVisible();
     await page.evaluate(() => { location.hash = 'join-show'; });
     await expect(page.getByRole('heading', { name: /Past shows/ })).toBeFocused();
+});
+
+test('short phone landscape keeps the focused booking section below the header', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto('/');
+    await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
+    await page.getByRole('navigation', { name: 'Primary navigation' })
+        .getByRole('link', { name: 'Book', exact: true }).press('Enter');
+    await expect(page.locator('#contact')).toBeFocused();
+    await expect(page.locator('#contact-title')).toBeInViewport();
 });

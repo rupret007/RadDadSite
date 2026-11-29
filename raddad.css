@@ -212,6 +212,10 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
     :root { --header-height:9.5rem; }
     .home-page .site-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+@media (max-height: 30rem) {
+    html:has(body.home-page) { scroll-padding-top: 0; }
+    .home-page .site-header { position: static; }
+}
 @media (prefers-reduced-motion:reduce) {
     .home-page :is(.button,.video-card,.arcade-pick):hover { transform:none; }
 }
