@@ -133,6 +133,8 @@
         if (initialVideo && canOpenInlineVideo()) {
             card.setAttribute('aria-label', `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`);
             card.setAttribute('aria-haspopup', 'dialog');
+            const action = card.querySelector('[data-inline-video-action]');
+            if (action) action.textContent = 'Watch here ▶';
         }
 
         card.addEventListener('click', (event) => {

@@ -199,4 +199,6 @@ test('keyboard navigation focuses the main content and names the Homework destin
     await showsLink.press('Enter');
     await expect(page.locator('#shows')).toBeFocused();
     await expect(page.locator('#shows').getByRole('heading', { name: /Past shows/ })).toBeVisible();
+    await page.evaluate(() => { location.hash = 'join-show'; });
+    await expect(page.getByRole('heading', { name: /Past shows/ })).toBeFocused();
 });

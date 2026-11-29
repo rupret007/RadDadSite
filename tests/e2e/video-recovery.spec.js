@@ -33,6 +33,7 @@ for (const path of ['/', '/qr/']) {
         await page.goto(path);
         const controls = player(page);
         const card = page.locator('.video-grid [data-inline-video]').first();
+        await expect(card.locator('[data-inline-video-action]')).toHaveText('Watch here ▶');
         await card.click();
         await expect(controls.retry).toBeEnabled();
         const before = await controls.frame.getAttribute('src');
@@ -267,6 +268,7 @@ for (const path of ['/', '/qr/']) {
                 await expect(card).toHaveAccessibleName(/on YouTube \(opens in a new tab\)$/);
                 await expect(card).not.toHaveAttribute('aria-haspopup', 'dialog');
             }
+            await expect(cards.locator('[data-inline-video-action]')).toHaveText(Array(3).fill('Watch on YouTube ↗'));
             expect(external.filter(url => url.hostname === 'www.youtube-nocookie.com')).toHaveLength(0);
             await expect(player(page).frame).not.toHaveAttribute('src', /.+/);
         } finally {
