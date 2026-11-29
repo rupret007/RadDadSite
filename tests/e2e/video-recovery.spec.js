@@ -28,6 +28,44 @@ async function stopPending(attempts) {
 }
 
 for (const path of ['/', '/qr/']) {
+    test(`${path} rapid double-click on an off-center video card keeps the new player open`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        const attempts = [];
+        await page.route(EMBED_PATTERN, async route => {
+            attempts.push(route.request().url());
+            await route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Offline player</title>' });
+        });
+        await page.goto(path);
+        const controls = player(page);
+        const card = page.locator('.video-grid [data-inline-video]').first();
+        await card.scrollIntoViewIfNeeded();
+        await card.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            window.scrollBy({ top: box.top + box.height / 2 - innerHeight + 22, behavior: 'instant' });
+        });
+        await controls.dialog.evaluate(dialog => {
+            dialog.dataset.testCloseCount = '0';
+            dialog.addEventListener('close', () => {
+                dialog.dataset.testCloseCount = String(Number(dialog.dataset.testCloseCount) + 1);
+            });
+        });
+        const rect = await card.boundingBox();
+        const point = { x: rect.x + 10, y: rect.y + rect.height / 2 };
+        expect(point.y).toBeLessThan(900);
+        await page.mouse.dblclick(point.x, point.y);
+        await expect(controls.dialog).toBeVisible();
+        const bounds = await controls.dialog.boundingBox();
+        expect(point.y).toBeGreaterThan(bounds.y + bounds.height);
+        await expect(controls.frame).toHaveAttribute('src', new RegExp(FIRST_VIDEO));
+        await expect(controls.retry).toBeEnabled();
+        await expect(controls.dialog).toHaveAttribute('data-test-close-count', '0');
+        expect(attempts).toHaveLength(1);
+
+        await page.mouse.click(point.x, point.y);
+        await expect(controls.dialog).toBeHidden();
+        await expect(card).toBeFocused();
+    });
+
     test(`${path} dragging from the dialog to its backdrop keeps playback open`, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 720 });
         await page.goto(path);
@@ -127,6 +165,7 @@ for (const path of ['/', '/qr/']) {
             await expect(controls.retry).toBeEnabled();
             await expect(controls.status).toContainText('taking longer');
             await expect(controls.fallback).toHaveAttribute('href', `https://www.youtube.com/watch?v=${FIRST_VIDEO}`);
+            await expect(controls.fallback).toHaveAccessibleName('Watch on YouTube (opens in a new tab)');
             await page.clock.fastForward(30_000);
             expect(attempts).toHaveLength(1);
 

@@ -170,7 +170,9 @@
         resetLiveVideo();
     }
 
-    liveVideoClose?.addEventListener('click', closeLiveVideo);
+    liveVideoClose?.addEventListener('click', (event) => {
+        if (event.detail <= 1) closeLiveVideo();
+    });
 
     liveVideoRetry?.addEventListener('click', () => {
         if (!selectedVideo || openingAttempt || !liveVideoDialog.open) return;
@@ -178,7 +180,13 @@
     });
 
     liveVideoLink?.addEventListener('click', (event) => {
-        if (isPlainPrimaryClick(event) && selectedVideo && liveVideoDialog.open) closeLiveVideo();
+        if (isPlainPrimaryClick(event) && selectedVideo && liveVideoDialog.open) {
+            if (event.detail > 1) {
+                event.preventDefault();
+                return;
+            }
+            closeLiveVideo();
+        }
         // Preserve the anchor's native destination, target and modifier keys.
     });
 
@@ -196,7 +204,8 @@
     liveVideoDialog?.addEventListener('click', (event) => {
         // A drag from the panel can finish with dialog as the click target.
         // Require both ends outside; interior/border interactions keep playing.
-        const dismiss = backdropPress && isBackdropPoint(event);
+        // Ignore the second click from a double-click that opened the dialog.
+        const dismiss = backdropPress && event.detail <= 1 && isBackdropPoint(event);
         backdropPress = false;
         if (dismiss) closeLiveVideo();
     });

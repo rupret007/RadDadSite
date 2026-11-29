@@ -46,7 +46,7 @@ test('homework, hero video and arcade art work from the homepage', async ({ page
     await page.keyboard.press('Escape');
     await expect(page.locator('.hero-performance')).toBeFocused();
     await expect(dialog.locator('[data-video-frame]')).not.toHaveAttribute('src');
-    await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'Homework' }).click();
+    await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'Videos' }).click();
     await expect(page.getByRole('heading', { name: 'Do your homework.' })).toBeInViewport();
     for (const img of await page.locator('.arcade-pick img').all()) {
         await img.scrollIntoViewIfNeeded();

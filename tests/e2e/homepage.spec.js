@@ -7,6 +7,10 @@ test('homepage leads with a cover band, live videos and booking rather than an e
     await expect(page.locator('#band-title')).toContainText('Rad Dad');
     await expect(page.locator('#home')).toContainText('Cover band');
     await expect(page.locator('#home a[href="#watch"]')).toBeVisible();
+    await expect(page.locator('#home').getByRole('link', { name: 'Watch live covers' })).toHaveAttribute('href', '#watch');
+    const footer = page.getByRole('navigation', { name: 'Footer navigation' });
+    await expect(footer.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/');
+    await expect(footer.getByRole('link', { name: 'Music & videos', exact: true })).toHaveAttribute('href', 'qr/');
     await expect(page.locator('#home a[href="#contact"]')).toBeVisible();
     const ids = await page.locator('main > section').evaluateAll(nodes => nodes.map(n => n.id));
     expect(ids).toEqual(['home', 'watch', 'hang-out', 'arcade', 'covers', 'band', '', 'shows', 'contact']);
@@ -89,7 +93,7 @@ for (const width of [320, 390, 768, 980, 981, 1440]) {
             });
             expect(titleFits, await link.textContent()).toBe(true);
         }
-        await nav.getByRole('link', { name: 'Homework', exact: true }).click();
+        await nav.getByRole('link', { name: 'Videos', exact: true }).click();
         await expect.poll(async () => {
             const section = await page.locator('#watch').boundingBox();
             const heading = await page.locator('#watch-title').boundingBox();
@@ -189,7 +193,7 @@ test('keyboard navigation focuses the main content and names the Homework destin
     await skip.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary navigation' })
-        .getByRole('link', { name: 'Homework', exact: true }).press('Enter');
+        .getByRole('link', { name: 'Videos', exact: true }).press('Enter');
     await expect(page.getByRole('region', { name: /Do your homework/i })).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary navigation' })
         .getByRole('link', { name: 'Book', exact: true }).press('Enter');
