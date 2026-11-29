@@ -30,7 +30,7 @@
     background: var(--ink-soft);
     color: var(--cream);
 }
-.hero-activity h2 {
+.hero-activity .hero-activity__title {
     color: var(--lime);
     font: 800 1.1rem/1.2 var(--display);
     margin: 0;

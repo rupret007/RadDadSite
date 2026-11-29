@@ -169,3 +169,19 @@ test.describe('homepage without JavaScript', () => {
         await expect(page.locator('.header-socials a')).toHaveCount(3);
     });
 });
+
+test('keyboard navigation focuses the main content and names the Homework destination', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading').first()).toHaveAttribute('id', 'band-title');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeFocused();
+    await skip.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await page.getByRole('navigation', { name: 'Primary navigation' })
+        .getByRole('link', { name: 'Homework', exact: true }).press('Enter');
+    await expect(page.getByRole('region', { name: /Do your homework/i })).toBeFocused();
+    await page.getByRole('navigation', { name: 'Primary navigation' })
+        .getByRole('link', { name: 'Book', exact: true }).press('Enter');
+    await expect(page.locator('#contact')).toBeFocused();
+});
