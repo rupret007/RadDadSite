@@ -173,6 +173,122 @@ test('Turdtris keeps keyboard focus in the start guide and moves it to the board
     await expect(page.locator('.layout')).not.toHaveAttribute('inert');
 });
 
+function boxesOverlap(a, b) {
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+async function startTurdtris(page) {
+    await page.goto('/play/turdtris.html');
+    const play = page.getByRole('button', { name: 'Play', exact: true });
+    await expect(play).toBeEnabled();
+    await play.click();
+    await expect(page.locator('#welcomeGuide')).toBeHidden();
+}
+
+for (const viewport of [
+    { width: 320, height: 568, label: '320px' },
+    { width: 844, height: 390, label: 'landscape' },
+    { width: 1280, height: 800, label: 'desktop' }
+]) {
+    test(`Arcade hub game cards and band controls stay on screen at ${viewport.label}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/play/');
+        await expect(page.locator('h1')).toHaveText('Rad Dad Arcade');
+        await expect(page.locator('.game-card')).toHaveCount(9);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        const mute = page.locator('#suite-hub-mute');
+        const muteBox = await mute.boundingBox();
+        expect(muteBox.height).toBeGreaterThanOrEqual(44);
+        expect(muteBox.x + muteBox.width).toBeLessThanOrEqual(viewport.width);
+        for (const link of await page.locator('.rad-arcade-nav a').all()) {
+            const box = await link.boundingBox();
+            expect(box.height).toBeGreaterThanOrEqual(44);
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+        }
+        const firstCard = await page.locator('.game-card').first().boundingBox();
+        expect(firstCard.height).toBeGreaterThanOrEqual(44);
+        expect(firstCard.x + firstCard.width).toBeLessThanOrEqual(viewport.width + 1);
+    });
+}
+
+test.describe('Turdtris phone and landscape controls', () => {
+    test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+
+    test('Run Menu stays a 44px target at 320px and hiding buttons keeps gestures', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await startTurdtris(page);
+        const menu = page.locator('.mobile-menu summary');
+        await expect(menu).toBeVisible();
+        const menuBox = await menu.boundingBox();
+        expect(menuBox.height).toBeGreaterThanOrEqual(44);
+        expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(320);
+        await expect(page.locator('#touchButtonsMeta [data-action="pause"]')).toBeVisible();
+        await menu.tap();
+        await page.locator('#touchButtonsToggle').tap();
+        await expect(page.locator('#touchButtonsMain')).toBeHidden();
+        await expect(page.locator('#touchButtonsMeta')).toBeHidden();
+        await expect(page.locator('#touchButtonsToggle')).toHaveText('Show touch buttons');
+        await expect(page.locator('#gesturesToggle')).toBeDisabled();
+        await menu.tap();
+        await expect(page.locator('#game')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    });
+
+    for (const [width, height] of [[568, 320], [844, 390]]) {
+        test(`the landscape well stays usable at ${width}×${height}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await startTurdtris(page);
+            const board = page.locator('#game');
+            await expect(board).toBeInViewport({ ratio: 1 });
+            const box = await board.boundingBox();
+            expect(box.width).toBeGreaterThanOrEqual(115);
+            expect(box.height / box.width).toBeCloseTo(2, 1);
+            const dock = await page.locator('#mobileControls').boundingBox();
+            expect(boxesOverlap(box, dock)).toBe(false);
+            for (const button of await page.locator('#touchButtonsMain button, #touchButtonsMeta button').all()) {
+                await expect(button).toBeInViewport({ ratio: 1 });
+                const target = await button.boundingBox();
+                expect(target.width).toBeGreaterThanOrEqual(44);
+                expect(target.height).toBeGreaterThanOrEqual(44);
+            }
+        });
+    }
+
+    test('landscape contrast control stays clear of Pause, and hiding buttons shrinks the dock', async ({ page }) => {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await startTurdtris(page);
+        const pause = page.locator('#touchButtonsMeta [data-action="pause"]');
+        const contrast = page.locator('#suite-arcade-a11y-toggle');
+        await expect(pause).toBeVisible();
+        await expect(contrast).toBeVisible();
+        const pauseBox = await pause.boundingBox();
+        const contrastBox = await contrast.boundingBox();
+        expect(pauseBox.height).toBeGreaterThanOrEqual(44);
+        expect(contrastBox.height).toBeGreaterThanOrEqual(44);
+        expect(boxesOverlap(pauseBox, contrastBox), 'Contrast must not cover Pause').toBe(false);
+        expect(contrastBox.x + contrastBox.width).toBeLessThanOrEqual(844);
+        expect(pauseBox.x + pauseBox.width).toBeLessThanOrEqual(844);
+        const pauseHit = await page.evaluate(({ x, y }) => {
+            const hit = document.elementFromPoint(x, y);
+            return hit && (hit.closest('[data-action="pause"]') !== null);
+        }, { x: pauseBox.x + pauseBox.width / 2, y: pauseBox.y + pauseBox.height / 2 });
+        expect(pauseHit).toBe(true);
+        const board = await page.locator('#game').boundingBox();
+        expect(boxesOverlap(contrastBox, board), 'Contrast must not cover the well').toBe(false);
+        const dockBefore = await page.locator('#mobileControls').boundingBox();
+        const menu = page.locator('.mobile-menu summary');
+        await menu.tap();
+        await page.locator('#touchButtonsToggle').tap();
+        await menu.tap();
+        await expect(page.locator('#touchButtonsMain')).toBeHidden();
+        const dockAfter = await page.locator('#mobileControls').boundingBox();
+        expect(dockAfter.height).toBeLessThan(dockBefore.height - 40);
+        expect(dockAfter.y).toBeGreaterThan(80);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    });
+});
+
 test('desktop Turdanoid keeps its HUD clear of the Rad Dad effects controls', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('turdanoid_v3_coach_v1', '1'));
     for (const viewport of [{ width: 1280, height: 850 }, { width: 981, height: 900 }]) {

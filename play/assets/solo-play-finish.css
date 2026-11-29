@@ -126,13 +126,19 @@ body.arcade[data-arcade-game="turdtris"].desktop-cabinet .main-stage {
   justify-content: center;
 }
 
-/* Keep the contrast button beside Pause in the landscape controls, below Next. */
+/* Keep the contrast button in the landscape dock gutter, level with Pause. */
 @media (max-width: 980px) and (max-height: 520px) and (orientation: landscape) {
   html[data-mobile-game="turdtris"] #suite-arcade-a11y-mount,
   html[data-mobile-game="turdtris"] body > #suite-arcade-a11y-toggle {
     top: auto;
-    right: calc(max(4px, env(safe-area-inset-right)) + 8px);
+    right: calc(max(4px, env(safe-area-inset-right)) + 224px);
     bottom: calc(max(4px, env(safe-area-inset-bottom)) + var(--mobile-footer, 0px) + 6px);
+  }
+  html[data-mobile-game="turdtris"] body.touch-buttons-hidden #suite-arcade-a11y-mount,
+  html[data-mobile-game="turdtris"] body.touch-buttons-hidden > #suite-arcade-a11y-toggle {
+    top: max(8px, env(safe-area-inset-top));
+    right: calc(max(4px, env(safe-area-inset-right)) + 8px);
+    bottom: auto;
   }
 }
 
