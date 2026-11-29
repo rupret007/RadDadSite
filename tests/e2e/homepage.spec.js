@@ -194,4 +194,9 @@ test('keyboard navigation focuses the main content and names the Homework destin
     await page.getByRole('navigation', { name: 'Primary navigation' })
         .getByRole('link', { name: 'Book', exact: true }).press('Enter');
     await expect(page.locator('#contact')).toBeFocused();
+    const showsLink = page.locator('#home').getByRole('link', { name: 'See past shows' });
+    expect((await showsLink.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await showsLink.press('Enter');
+    await expect(page.locator('#shows')).toBeFocused();
+    await expect(page.locator('#shows').getByRole('heading', { name: /Past shows/ })).toBeVisible();
 });
