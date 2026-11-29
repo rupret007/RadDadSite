@@ -35,24 +35,30 @@ test('the inline venue link in the past-show card has a 44px tap area without ch
     }
 });
 
-for (const path of ['/tap/', '/nfc/']) {
+for (const [path, target, label] of [
+    ['/tap/', '../qr/', 'Continue to the music'],
+    ['/nfc/', '../qr/', 'Continue to the music'],
+    ['/GPT/', '../', 'Continue to Rad Dad']
+]) {
     test.describe(`${path} redirect shell without JavaScript`, () => {
         test.use({ javaScriptEnabled: false });
+
         test('its continue link is a 44px touch target', async ({ page }) => {
-            // Verify the shipped refresh separately from the manual fallback.
-            // A 204 on the target can leave Chromium waiting on the navigation.
+            // A 204 on the refresh target can leave Chromium waiting on navigation.
+            // Assert the shipped refresh before isolating the manual fallback.
             await page.route(url => url.pathname === path, async (route) => {
                 const response = await route.fetch();
                 const source = await response.text();
-                const refresh = '<meta http-equiv="refresh" content="0; url=../qr/">';
+                const refresh = `<meta http-equiv="refresh" content="0; url=${target}">`;
                 expect(source).toContain(refresh);
                 await route.fulfill({ response, body: source.replace(refresh, '') });
             });
             for (const [width, height] of [[375, 667], [844, 390]]) {
                 await page.setViewportSize({ width, height });
                 await page.goto(path);
-                const link = page.getByRole('link', { name: 'Continue to the music', exact: true });
+                const link = page.getByRole('link', { name: label, exact: true });
                 await expect(link).toBeVisible();
+                await expect(link).toHaveAttribute('href', target);
                 const box = await link.boundingBox();
                 expect(box.height).toBeGreaterThanOrEqual(44);
                 expect(box.width).toBeGreaterThanOrEqual(44);
@@ -60,23 +66,6 @@ for (const path of ['/tap/', '/nfc/']) {
         });
     });
 }
-
-test.describe('/GPT/ redirect shell without JavaScript', () => {
-    test.use({ javaScriptEnabled: false });
-    test('its continue link is a 44px touch target', async ({ page }) => {
-        // The shell's meta refresh would move on to the homepage. A 204 answers that
-        // navigation with no content, so the browser keeps the shell on screen.
-        await page.route((url) => url.pathname === '/', (route) => route.fulfill({ status: 204 }));
-        for (const [width, height] of [[375, 667], [844, 390]]) {
-            await page.setViewportSize({ width, height });
-            await page.goto('/GPT/');
-            const link = page.getByRole('link', { name: 'Continue to Rad Dad', exact: true });
-            const box = await link.boundingBox();
-            expect(box.height).toBeGreaterThanOrEqual(44);
-            expect(box.width).toBeGreaterThanOrEqual(44);
-        }
-    });
-});
 
 for (const width of [320, 375, 390, 844]) {
     test(`site navigation text is at least 12px and still fits at ${width}px`, async ({ page }) => {
