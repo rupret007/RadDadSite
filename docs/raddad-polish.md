@@ -20,11 +20,11 @@ The review URL remains https://rad-dad-design-preview.jeffstory007.chatgpt.site/
 
 ## Upstream and reproducibility
 
-Reusable changes live in `../Turdanoid-raddad-polish/`, branch `codex/raddad-polish`, draft PR [#102](https://github.com/rupret007/Turdanoid/pull/102). The original Turdanoid checkout/branch is preserved. Current import pin:
+The original polish review used `../Turdanoid-raddad-polish/`, branch `codex/raddad-polish`, draft PR [#102](https://github.com/rupret007/Turdanoid/pull/102). Its upstream checkpoint was:
 
 `410cf3f9a96a2afcf05ad82f286d0e166785708d`
 
-The importer maintains 154 explicitly public arcade files, the client inventory and server artifact allowlist. Changes belong upstream or in `scripts/sync-arcade.cjs` / `scripts/arcade/`, not only in generated `play/`. See [the preview workflow](raddad-preview.md) for exact build, verify and snapshot commands. The parent handoff records the final source/hosting commits, CI and saved deployment version after publication.
+The importer maintains the public Arcade files, client inventory and server artifact allowlist. The [Arcade source guide](../README.md#arcade-source-and-isolated-review-build) describes the current release tree and the intentional import workflow. See [the preview workflow](raddad-preview.md) for exact build, verify and snapshot commands. The parent handoff records the final source/hosting commits, CI and saved deployment version after publication.
 
 ## Acceptance evidence
 

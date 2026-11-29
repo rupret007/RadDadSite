@@ -8,11 +8,10 @@ The established site at raddadband.com and RadDadSite main are outside this rele
 
 ## Repeatable build and snapshot
 
-Use the tested Node 24 runtime for RadDadSite. Commit the reviewed source before building the release snapshot. The importer defaults to the full revision pinned in `scripts/sync-arcade.cjs`. The README records the current pin and local-source command. To reproduce the import from a local canonical checkout:
+Use the tested Node 24 runtime for RadDadSite. Build the preview from a clean checkout of the reviewed RadDadSite commit and its checked-in Arcade files. See [the Arcade source guide](../README.md#arcade-source-and-isolated-review-build) when intentionally importing a new upstream version.
 
 ```sh
-node scripts/sync-arcade.cjs --source ../Turdanoid
-git diff --exit-code -- play scripts/arcade/client-paths.json scripts/deploy/server-deploy.sh
+git diff --exit-code HEAD
 npm test
 npm run lint:deploy
 npm run build:preview
