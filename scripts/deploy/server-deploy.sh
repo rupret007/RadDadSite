@@ -1419,6 +1419,8 @@ health_check() {
 
     command -v curl >/dev/null 2>&1 ||
         fail "curl is required for deployment and rollback health checks."
+    command -v cmp >/dev/null 2>&1 ||
+        fail "cmp is required for deployment and rollback health checks."
 
     while IFS= read -r path; do
         public_paths[${#public_paths[@]}]="$path"
@@ -1463,27 +1465,16 @@ PY
                 --output "$HEALTH_TEMP" \
                 "${RADDAD_SITE_URL}${url_path}?v=${sha}"; then
                 attempt_ok=0
-            elif ! python3 - \
-                "$RELEASES_DIR/$sha/$path" \
-                "$HEALTH_TEMP" \
-                "$sha" \
-                "$path" <<'PY'
-import hashlib
+            elif ! cmp -s -- "$RELEASES_DIR/$sha/$path" "$HEALTH_TEMP"; then
+                printf 'public bytes differ from verified release: %s\n' "$path" >&2
+                attempt_ok=0
+            elif [[ "$path" == "version.json" || "$path" == "index.html" ]] &&
+                ! python3 - "$HEALTH_TEMP" "$sha" "$path" <<'PY'
 import json
 import re
 import sys
 
-expected_path, observed_path, expected_sha, public_path = sys.argv[1:]
-
-def digest(path):
-    value = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            value.update(block)
-    return value.digest()
-
-if digest(expected_path) != digest(observed_path):
-    raise SystemExit(f"public bytes differ from verified release: {public_path}")
+observed_path, expected_sha, public_path = sys.argv[1:]
 
 if public_path == "version.json":
     try:

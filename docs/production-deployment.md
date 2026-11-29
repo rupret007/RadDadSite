@@ -447,12 +447,12 @@ SHA-256 matches the helper in its exact tested commit before upload or
 activation. If the helper changes, review and reinstall it before the next
 production dry run.
 
-The helper requires Bash, Python 3, and curl from the server's trusted package
+The helper requires Bash, Python 3, curl, and cmp from the server's trusted package
 repositories. Confirm them before rollout:
 
 ```bash
 set -Eeuo pipefail
-command -v bash python3 curl
+command -v bash python3 curl cmp
 bash --version | head -n 1
 python3 --version
 curl --version | head -n 1
