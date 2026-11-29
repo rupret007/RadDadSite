@@ -1,20 +1,36 @@
 const { test, expect } = require('./fixtures');
 
+// Hit-test the actual click point. This avoids waiting on unrelated WebKit
+// compositor frames while still rejecting hidden, disabled, or covered controls.
+async function clickVisibleControl(page, control) {
+    await expect(control).toBeVisible();
+    await expect(control).toBeEnabled();
+    const point = await control.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const center = { x: x + width / 2, y: y + height / 2 };
+        const hit = document.elementFromPoint(center.x, center.y);
+        return { ...center, canClick: element === hit || element.contains(hit) };
+    });
+    expect(point.canClick).toBe(true);
+    await page.mouse.click(point.x, point.y);
+}
+
 test('clean hosted game URLs keep canonical records and the return-to-arcade control', async ({ page }) => {
     const files = ['TurdAnoid.html', 'turdtris.html', 'turdomania.html', 'turdjack.html', 'crapeights.html', 'turdrummy.html', 'turdspades.html', 'chess.html', 'turdrush.html'];
     for (const file of files) {
         const clean = '/play/' + file.replace(/\.html$/, '');
         await page.route('**' + clean, async route => {
             const html = await page.request.get('/play/' + file);
+            expect(html.ok()).toBe(true);
             await route.fulfill({ status: 200, contentType: 'text/html', body: await html.text() });
         });
-        await page.goto(clean);
+        await page.goto(clean, { waitUntil: 'domcontentloaded' });
         await expect(page.locator('.suite-back-pill, .chess-hub')).toBeVisible();
         await expect(page.locator('body')).not.toHaveClass(/suite-hub-door/);
         expect(await page.evaluate(() => localStorage.getItem('turdsuite_last_game'))).toBe(file);
         await page.unroute('**' + clean);
     }
-    await page.locator('.suite-back-pill, .chess-hub').click();
+    await clickVisibleControl(page, page.locator('.suite-back-pill, .chess-hub'));
     await expect(page.locator('h1')).toHaveText('Rad Dad Arcade');
 });
 
@@ -87,7 +103,9 @@ for (const width of [390, 1280]) {
             page.on('request', request => { if (/\.(m4a|mp3)(?:\?|$)|suite-music\.js/.test(request.url())) music.push(request.url()); });
             await page.goto('/play/' + file);
             await expect.poll(() => page.evaluate(() => typeof window.Suite)).toBe('object');
-            await page.locator(action).click();
+            if (file === 'turdjack.html' && width === 1280) {
+                await clickVisibleControl(page, page.locator(action));
+            } else await page.locator(action).click();
             if (dismissed) await expect(page.locator(dismissed)).toBeHidden();
             if (file === 'TurdAnoid.html') { await expect(page.locator('canvas#game')).toBeVisible(); await page.keyboard.press('Space'); }
             if (file === 'turdtris.html') await expect(page.locator('canvas#game')).toBeVisible();
