@@ -254,3 +254,13 @@ test('sharing keeps keyboard focus and prevents duplicate native requests', asyn
     await expect(share).not.toHaveAttribute('aria-disabled', 'true');
     await expect(share).toBeFocused();
 });
+
+test('a compact phone shows the band identity before the activity promotion', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await page.goto('/');
+    const title = page.locator('#band-title');
+    const activity = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
+    await expect(title).toBeInViewport({ ratio: 1 });
+    expect((await title.boundingBox()).y).toBeLessThan((await activity.boundingBox()).y);
+});

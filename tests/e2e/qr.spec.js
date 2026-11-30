@@ -105,3 +105,22 @@ test('legacy printed show link leads to the Rad Dad show history', async ({ page
     await expect(page).toHaveURL(/\/#join-show$/);
     await expect(page.getByRole('heading', { name: /Past shows/ })).toBeVisible();
 });
+
+test('on a compact phone Listen to the cover brings the music controls into view', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await page.goto('/tap/?source=printed');
+    await expect(page).toHaveURL(/\/qr\/\?source=printed$/);
+    const listen = page.getByRole('link', { name: 'Listen to the cover', exact: true });
+    await expect(listen).toBeInViewport({ ratio: 1 });
+    await listen.click();
+    await expect(page).toHaveURL(/#song$/);
+    const song = page.getByRole('region', { name: 'The Story Of Us' });
+    await expect(song).toBeFocused();
+    const preview = song.getByRole('button', { name: 'Load Apple Music preview' });
+    await expect(preview).toBeInViewport({ ratio: 1 });
+    await expect(song.getByRole('link', { name: /Apple Music/ })).toBeInViewport({ ratio: 1 });
+    const headerBottom = await page.locator('.site-header').evaluate(header => header.getBoundingClientRect().bottom);
+    expect((await preview.boundingBox()).y).toBeGreaterThanOrEqual(headerBottom);
+});

@@ -126,6 +126,11 @@
     .evergreen .song-desk__art { max-width: 22rem; }
     .evergreen .show-card { padding: .85rem; }
 }
+@media (max-width: 480px) and (orientation: portrait) {
+    .qr-intro { padding-block: 1.75rem; }
+    .qr-intro h1 { font-size: clamp(1.85rem, 7.4vw, 3rem); }
+    .qr-intro .band-hero__actions { margin-top: 1rem; }
+}
 @media (max-width: 410px) {
     .band-hero__lede br { display: none; }
 }
