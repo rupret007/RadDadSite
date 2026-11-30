@@ -90,7 +90,7 @@ describe('evergreen public band surfaces', () => {
         expect(home.doc.body.textContent).not.toMatch(/no upcoming|no shows|no dates posted/i);
         expect(qr.doc.body.textContent).not.toMatch(/no upcoming|no shows|no dates posted/i);
         expect(home.doc.querySelector('#arcade a[href="play/"]')).not.toBeNull();
-        expect(qr.doc.querySelector('#next-show a[href="../play/"]')).not.toBeNull();
+        expect(qr.doc.querySelector('#next-show a[href="../play/#hub-games"]')).not.toBeNull();
         expect(home.doc.querySelectorAll('.show-card--past')).toHaveLength(3);
     });
     it.each(paths)('%s keeps the header logo at a small intrinsic size before CSS loads', async path => {

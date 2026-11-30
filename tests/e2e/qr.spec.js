@@ -35,7 +35,7 @@ test('QR is a cover-first landing page with accurate metadata, streaming links a
     await expect(choices).toContainText('nine free Arcade games');
     await expect(choices.getByRole('link', { name: 'Play solo' })).toHaveAttribute('href', '../play/#hub-games');
     await expect(choices.getByRole('link', { name: 'Join Hang Out' })).toHaveAttribute('href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad');
-    await expect(page.locator('#next-show a[href="../play/"]')).toBeVisible();
+    await expect(page.locator('#next-show a[href="../play/#hub-games"]')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('September 19');
     await expect(page.locator('body')).not.toContainText('our song');
     await expect(page.locator('a[href*="show-night"], a[download]')).toHaveCount(0);
