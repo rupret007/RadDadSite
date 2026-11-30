@@ -33,7 +33,7 @@ test('QR is a cover-first landing page with accurate metadata, streaming links a
     await expect(page.locator('#qr-shows-title')).not.toContainText(/catch|come to the next|next one|next show/i);
     const choices = page.getByRole('region', { name: 'Games & Hang Out' });
     await expect(choices).toContainText('nine free Arcade games');
-    await expect(choices.getByRole('link', { name: 'Play solo' })).toHaveAttribute('href', '../play/');
+    await expect(choices.getByRole('link', { name: 'Play solo' })).toHaveAttribute('href', '../play/#hub-games');
     await expect(choices.getByRole('link', { name: 'Join Hang Out' })).toHaveAttribute('href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad');
     await expect(page.locator('#next-show a[href="../play/"]')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('September 19');

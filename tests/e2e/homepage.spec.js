@@ -9,7 +9,7 @@ test('homepage leads with a cover band, live videos and booking rather than an e
     await expect(page.locator('#home a[href="#watch"]')).toBeVisible();
     await expect(page.locator('#home').getByRole('link', { name: 'Watch live covers' })).toHaveAttribute('href', '#watch');
     const footer = page.getByRole('navigation', { name: 'Footer navigation' });
-    await expect(footer.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/');
+    await expect(footer.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/#hub-games');
     await expect(footer.getByRole('link', { name: 'Music & videos', exact: true })).toHaveAttribute('href', 'qr/');
     await expect(page.locator('#home a[href="#contact"]')).toBeVisible();
     const ids = await page.locator('main > section').evaluateAll(nodes => nodes.map(n => n.id));
@@ -145,7 +145,7 @@ test.describe('homepage without JavaScript', () => {
         const join = spotlight.getByRole('link', { name: 'Join Hang Out', exact: true });
         await expect(join).toBeVisible();
         await expect(join).toHaveAttribute('href', destination);
-        await expect(spotlight.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/');
+        await expect(spotlight.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/#hub-games');
         await join.click();
         await expect(page).toHaveURL(destination);
         await expect(page.getByRole('heading', { name: 'Pick a nickname' })).toBeVisible();
