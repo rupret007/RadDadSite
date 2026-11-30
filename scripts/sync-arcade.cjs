@@ -135,7 +135,16 @@ try {
         const hangout = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Multiplayer online →</a>';
         html = html.replace(/(<p class="arcade-mode-shortcut">.*?)(<\/p>)/, '$1 ' + hangout + '$2');
       }
-      html = html.replace(/<body\b[^>]*>/, '$&\n<nav class="rad-arcade-nav" aria-label="Rad Dad"><a href="../"><img src="../RadDad_Logo.jpg" width="40" height="40" alt="">Rad Dad</a><a href="../#watch">Do your homework ↗</a></nav>');
+      const gameListReturn = '    <p class="footer-note"><a href="#hub-games">Back to games</a></p>';
+      if (!html.includes('<footer class="site-footer site-footer--play">')) {
+        html = replaceRequired(html, gameListReturn, gameListReturn + '\n' + `    <footer class="site-footer site-footer--play">
+      <nav aria-label="Band navigation">
+        <a href="../">Band homepage</a>
+        <a href="../#contact">Book the band</a>
+      </nav>
+    </footer>`, 'band homepage and booking footer');
+      }
+      html = html.replace(/<body\b[^>]*>/, '$&\n<nav class="rad-arcade-nav" aria-label="Rad Dad"><a href="../"><img src="../RadDad_Logo.jpg" width="40" height="40" alt="">Rad Dad</a><a href="../#watch">Watch live covers</a></nav>');
     } else if (!sharedFinish && STUDIO_PAGES.has(file)) {
       html = html.replace('</head>', '<link rel="stylesheet" href="assets/solo-play-finish.css">\n</head>');
     }

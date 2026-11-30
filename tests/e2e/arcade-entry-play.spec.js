@@ -38,3 +38,23 @@ for (const path of ['/', '/qr/']) test(`Play solo starts at the solo grid from $
     await expect(page.getByRole('region', { name: 'Single-player games' })).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Single-player games' })).toBeInViewport({ ratio: 1 });
 });
+
+test('the Arcade footer leads back to the band and booking on a compact phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/play/#hub-games');
+    const nav = page.getByRole('navigation', { name: 'Band navigation', exact: true });
+    for (const name of ['Band homepage', 'Book the band']) {
+        const link = nav.getByRole('link', { name, exact: true });
+        await link.scrollIntoViewIfNeeded();
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+    await nav.getByRole('link', { name: 'Book the band', exact: true }).click();
+    await expect(page).toHaveURL(/\/#contact$/);
+    await expect(page.locator('#contact')).toBeFocused();
+    await page.goBack();
+    await nav.getByRole('link', { name: 'Band homepage', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('#band-title')).toBeVisible();
+});
