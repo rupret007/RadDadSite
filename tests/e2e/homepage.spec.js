@@ -198,7 +198,7 @@ test.describe('homepage without JavaScript', () => {
     });
 });
 
-test('keyboard navigation focuses the main content and names the Homework destination', async ({ page }) => {
+test('keyboard navigation focuses the main content and names the Videos destination', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading').first()).toHaveAttribute('id', 'band-title');
     await page.keyboard.press('Tab');
@@ -208,7 +208,7 @@ test('keyboard navigation focuses the main content and names the Homework destin
     await expect(page.getByRole('main')).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary navigation' })
         .getByRole('link', { name: 'Videos', exact: true }).press('Enter');
-    await expect(page.getByRole('region', { name: /Do your homework/i })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Watch Rad Dad live', exact: true })).toBeFocused();
     await page.getByRole('navigation', { name: 'Primary navigation' })
         .getByRole('link', { name: 'Book', exact: true }).press('Enter');
     await expect(page.locator('#contact')).toBeFocused();
