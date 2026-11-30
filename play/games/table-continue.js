@@ -1,4 +1,4 @@
-import './table-continue-core.js?v=58739a85c54171bf';
+import './table-continue-core.js?v=c481f2f6cae4a06a';
 
 const api = globalThis.TurdSuiteTableContinue;
 
