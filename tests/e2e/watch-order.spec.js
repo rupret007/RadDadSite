@@ -10,6 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
                     await page.setViewportSize({ width, height: 844 });
                     await page.goto(`${path}#${sectionId}`);
                     const watch = page.locator(`#${sectionId}`);
+                    await expect(watch).toHaveAccessibleName("Watch Rad Dad live");
                     const cards = watch.locator('.video-card');
                     const channel = watch.getByRole('link', { name: /More on YouTube/ });
 
