@@ -48,9 +48,15 @@ for (const path of ['/', '/qr/']) {
 test('provider and clipboard failures leave a selectable link without exposing internal errors', async ({ page }) => {
     await sharing(page, 'fail', 'fail'); await page.goto('/');
     await page.locator('[data-share-band]').click();
-    await page.locator('[data-copy-band]').click();
-    await expect(page.locator('#band-share-url')).toHaveValue('https://raddadband.com/');
-    await expect(page.locator('[data-share-status]')).toHaveText('Select the website address and copy it manually.');
+    const copy = page.locator('[data-copy-band]');
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    const url = page.locator('#band-share-url');
+    await expect(url).toHaveValue('https://raddadband.com/');
+    await expect(url).toBeFocused();
+    expect(await url.evaluate(input => [input.selectionStart, input.selectionEnd]))
+        .toEqual([0, 'https://raddadband.com/'.length]);
+    await expect(page.locator('[data-share-status]')).toHaveText('Copy the selected website address manually.');
     await expect(page.locator('.band-share')).not.toContainText('Private');
 });
 test('leaving a page retires a pending share completion', async ({ page }) => {
@@ -60,4 +66,26 @@ test('leaving a page retires a pending share completion', async ({ page }) => {
     await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); window.finishShare(); });
     await expect(page.locator('[data-share-status]')).toBeEmpty();
     await expect(page.locator('[data-share-band]')).toBeEnabled();
+});
+
+test('a late clipboard refusal preserves focus after the visitor moves on', async ({ page }) => {
+    await sharing(page, 'missing');
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+            writeText: () => new Promise((_resolve, reject) => { window.refuseCopy = reject; })
+        } });
+    });
+    await page.goto('/qr/');
+    const share = page.locator('[data-share-band]');
+    const copy = page.locator('[data-copy-band]');
+    await share.click();
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect(copy).toBeDisabled();
+    const topLink = page.getByRole('link', { name: /^Back to top/ });
+    await topLink.focus();
+    await page.evaluate(() => window.refuseCopy(new Error('Clipboard denied')));
+    await expect(page.locator('[data-share-status]')).toHaveText('Select the website address and copy it manually.');
+    await expect(topLink).toBeFocused();
+    await expect(copy).toBeEnabled();
 });
