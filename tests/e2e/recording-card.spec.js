@@ -149,3 +149,25 @@ test.describe('concise recording cards without JavaScript', () => {
         });
     }
 });
+
+test('a loaded error page leaves both streaming alternatives above the preview on a compact phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://embed.music.apple.com/**', route => route.fulfill({
+        status: 503,
+        contentType: 'text/html',
+        body: '<!doctype html><p>Preview unavailable</p>'
+    }));
+    await page.goto('/qr/#song');
+    const card = page.locator('#song');
+    await card.getByRole('button', { name: 'Load Apple Music preview' }).click();
+    await expect(card.getByRole('button', { name: 'Reload player' })).toBeFocused();
+    const iframe = card.locator('iframe');
+    await expect(card.frameLocator('iframe').locator('body')).toContainText('Preview unavailable');
+    for (const name of [/Apple Music/, /Amazon Music/]) {
+        const link = card.getByRole('link', { name });
+        await expect(link).toBeInViewport({ ratio: 1 });
+        const box = await link.boundingBox();
+        expect(box.y + box.height).toBeLessThan((await iframe.boundingBox()).y);
+    }
+});
