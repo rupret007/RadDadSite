@@ -348,3 +348,35 @@ test.describe('hero video touchscreen targets', () => {
         });
     }
 });
+
+for (const path of ['/', '/qr/']) {
+    test(`${path} a settled keyboard retry returns focus without overriding a visitor's focus change`, async ({ page }) => {
+        await page.clock.install();
+        const attempts = await stallEmbeds(page);
+        try {
+            await page.goto(path);
+            const controls = player(page);
+            await page.locator('.video-grid [data-inline-video]').first().click();
+            await expect.poll(() => attempts.length).toBe(1);
+            await page.clock.fastForward(10_001);
+            await expect(controls.retry).toBeEnabled();
+
+            await controls.retry.focus();
+            await page.keyboard.press('Enter');
+            await expect.poll(() => attempts.length).toBe(2);
+            await expect(controls.fallback).toBeFocused();
+            await attempts[1].fulfill({ contentType: 'text/html', body: '<!doctype html><p>Retry fixture</p>' });
+            await expect(controls.retry).toBeEnabled();
+            await expect(controls.retry).toBeFocused();
+
+            await page.keyboard.press('Enter');
+            await expect.poll(() => attempts.length).toBe(3);
+            await controls.close.focus();
+            await attempts[2].fulfill({ contentType: 'text/html', body: '<!doctype html><p>Another retry fixture</p>' });
+            await expect(controls.retry).toBeEnabled();
+            await expect(controls.close).toBeFocused();
+        } finally {
+            await stopPending(attempts);
+        }
+    });
+}

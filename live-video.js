@@ -57,6 +57,7 @@
         global.clearTimeout(retired.timer);
         retired.frame.removeEventListener('load', retired.onLoad);
         retired.frame.removeEventListener('error', retired.onError);
+        liveVideoLink.removeEventListener('focusout', retired.cancelFocusReturn);
     }
 
     function beginOpeningAttempt(video) {
@@ -65,11 +66,15 @@
         const frame = liveVideoFrameTemplate.cloneNode(false);
         frame.removeAttribute('src');
         frame.title = `Watch Rad Dad perform ${video.title}`;
-        const attempt = { frame, timer: null, onLoad: null, onError: null };
+        let returnRetryFocus = false;
+        const cancelFocusReturn = () => { returnRetryFocus = false; };
+        const attempt = { frame, timer: null, onLoad: null, onError: null, cancelFocusReturn };
         openingAttempt = attempt;
         liveVideoFrame = frame;
         if (document.activeElement === liveVideoRetry) {
             liveVideoLink.focus({ preventScroll: true });
+            returnRetryFocus = document.activeElement === liveVideoLink;
+            if (returnRetryFocus) liveVideoLink.addEventListener('focusout', cancelFocusReturn, { once: true });
         }
         liveVideoRetry.disabled = true;
         liveVideoStatus.textContent = 'Opening this video. You can also watch it on YouTube.';
@@ -83,6 +88,9 @@
             if (stopPlayback) frame.removeAttribute('src');
             liveVideoStatus.textContent = message;
             liveVideoRetry.disabled = false;
+            if (returnRetryFocus && document.activeElement === liveVideoLink) {
+                liveVideoRetry.focus({ preventScroll: true });
+            }
         }
 
         attempt.onLoad = () => settle(
