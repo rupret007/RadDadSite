@@ -171,3 +171,28 @@ test('a loaded error page leaves both streaming alternatives above the preview o
         expect(box.y + box.height).toBeLessThan((await iframe.boundingBox()).y);
     }
 });
+
+for (const path of ['/', '/qr/']) {
+    test(`${path} closing the Apple Music preview stops playback and returns focus to its launch button`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.route('https://embed.music.apple.com/**', route => route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><p>Apple Music fixture</p>'
+        }));
+        await page.goto(path);
+        const card = page.locator('.song-desk');
+        const load = card.getByRole('button', { name: 'Load Apple Music preview' });
+        await load.click();
+        await expect(card.frameLocator('iframe').locator('body')).toContainText('Apple Music fixture');
+        const close = card.getByRole('button', { name: 'Close preview' });
+        await expect(close).toBeVisible();
+        await close.focus();
+        await page.keyboard.press('Enter');
+        await expect(card.locator('iframe')).toHaveCount(0);
+        await expect(close).toBeHidden();
+        await expect(load).toBeFocused();
+        await expect(card.getByRole('status')).toBeHidden();
+        await load.click();
+        await expect(card.frameLocator('iframe').locator('body')).toContainText('Apple Music fixture');
+    });
+}

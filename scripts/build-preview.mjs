@@ -43,7 +43,7 @@ export async function buildPreview({ projectRoot = resolve(import.meta.dirname, 
             if (path === join(target, 'index.html') || path === join(target, 'qr/index.html')) {
                 html = html.replace(/<body\b/i, '<body data-design-preview');
                 const cssPath = path === join(target, 'index.html') ? 'raddad.css' : '../raddad.css';
-                if (!html.includes('href="raddad.css"')) html = html.replace('</head>', `<link rel="stylesheet" href="${cssPath}">\n</head>`);
+                if (!/href="(?:\.\.\/)?raddad\.css(?:\?[^"]*)?"/.test(html)) html = html.replace('</head>', `<link rel="stylesheet" href="${cssPath}">\n</head>`);
                 html = html.replace(/<body\b[^>]*>/i, '$&\n<aside class="review-notice" aria-label="Design preview">RAD DAD · DESIGN PREVIEW</aside>');
                 html = html.replace('>Band website</label>', '>Preview link</label>');
             }

@@ -51,6 +51,7 @@
 .evergreen .song-desk__actions { gap: .5rem 1rem; }
 .evergreen .song-desk__actions a { min-height: 44px; display: inline-flex; align-items: center; }
 .evergreen .song-desk__player { min-height: 0; border: 0; background: transparent; }
+.song-desk__preview-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .evergreen .song-desk__player iframe { width: 100%; min-height: 175px; border: 0; }
 .upcoming-shows { padding: clamp(1.25rem, 3vw, 2rem); margin-bottom: 2.5rem; border: 1px solid var(--line); border-left: 4px solid var(--lime); background: var(--surface); }
 .upcoming-shows h3 { margin: 0; font-family: var(--display); font-size: 1.8rem; text-transform: uppercase; }

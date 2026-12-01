@@ -40,7 +40,16 @@
             status.id = `music-preview-status-${[...document.querySelectorAll('[data-load-preview]')].indexOf(button)}`;
             status.setAttribute('role', 'status');
             status.hidden = true;
-            button.after(status);
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = button.className;
+            close.textContent = 'Close preview';
+            close.hidden = true;
+            const controls = document.createElement('div');
+            controls.className = 'song-desk__preview-controls';
+            button.before(controls);
+            controls.append(button, close);
+            controls.after(status);
             button.setAttribute('aria-describedby', status.id);
             let frame = null;
             let attempt = null;
@@ -51,6 +60,21 @@
                 attempt.frame.removeEventListener('error', attempt.onError);
                 attempt = null;
             }
+            function reset() {
+                retire();
+                frame?.remove();
+                frame = null;
+                close.hidden = true;
+                status.hidden = true;
+                status.textContent = '';
+                button.textContent = initialLabel;
+                button.removeAttribute('aria-disabled');
+                host.removeAttribute('aria-busy');
+            }
+            close.addEventListener('click', () => {
+                reset();
+                button.focus({ preventScroll: true });
+            });
             button.hidden = false;
             button.addEventListener('click', () => {
                 if (attempt) return;
@@ -75,6 +99,7 @@
                 frame.addEventListener('load', current.onLoad);
                 frame.addEventListener('error', current.onError);
                 current.timer = setTimeout(() => settle('The embedded player is taking longer than expected. Reload it or use the streaming links.', true), 10000);
+                close.hidden = false;
                 status.hidden = false;
                 status.textContent = 'Opening the player. You can also use the streaming links.';
                 host.setAttribute('aria-busy', 'true');
@@ -84,17 +109,7 @@
                 frame.src = source.getAttribute('src');
                 host.append(frame);
             });
-            window.addEventListener('pagehide', () => {
-                retire();
-                frame?.remove();
-                frame = null;
-                status.hidden = true;
-                status.textContent = '';
-                button.textContent = initialLabel;
-                button.removeAttribute('aria-disabled');
-                host.removeAttribute('aria-busy');
-                button.hidden = false;
-            });
+            window.addEventListener('pagehide', reset);
         });
 
         // The separate design-review build shares its own root, without query strings/fragments.

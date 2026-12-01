@@ -315,3 +315,36 @@ for (const path of ['/', '/qr/']) {
         }
     });
 }
+
+test.describe('hero video touchscreen targets', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    for (const decoration of ['.hero-stamp', '.hero-logo']) {
+        test(`the phone hero video accepts taps through the overlapping ${decoration}`, async ({ page }) => {
+            await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({
+                contentType: 'text/html',
+                body: '<!doctype html><p>Video fixture</p>'
+            }));
+            await page.goto('/');
+            const layer = page.locator(decoration);
+            await layer.scrollIntoViewIfNeeded();
+            const point = await layer.evaluate(element => {
+                const link = document.querySelector('.hero-performance');
+                const box = element.getBoundingClientRect();
+                for (const horizontal of [0.5, 0.35, 0.65]) {
+                    for (const vertical of [0.5, 0.35, 0.65]) {
+                        const x = box.x + box.width * horizontal;
+                        const y = box.y + box.height * vertical;
+                        if (document.elementsFromPoint(x, y).includes(link)) return { x, y };
+                    }
+                }
+                return null;
+            });
+            expect(point).not.toBeNull();
+            await page.touchscreen.tap(point.x, point.y);
+            const dialog = page.getByRole('dialog');
+            await expect(dialog).toBeVisible();
+            await expect(dialog.locator('[data-video-frame]')).toHaveAttribute('src', /iMrxzCQ7lVs/);
+        });
+    }
+});
