@@ -112,12 +112,13 @@ try {
         .replace('Nine games. Zero dignity.', 'Pick a game. Beat your best.')
         .replace('Nine games • one sewer • Stalemate punk rock on every table', 'Nine free games. Sound effects optional. No sign-in.')
         .replace(/\s*<details class="changelog">[\s\S]*?<\/details>/, '');
+      const gameNightLink = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&amp;game-night=1">Open Game Night <span aria-hidden="true">→</span></a>';
       const multiplayer = `<section class="arcade-multiplayer" id="hub-multiplayer" tabindex="-1" aria-labelledby="arcade-multiplayer-title">
       <div>
         <h2 id="arcade-multiplayer-title">Play with friends</h2>
         <p>Online multiplayer in a Game Night room.</p>
       </div>
-      <a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Join Hang Out <span aria-hidden="true">→</span></a>
+      ${gameNightLink}
     </section>`;
       const heading = '<div class="arcade-grid-heading">';
       const hubActions = /    <div class="arcade-hub-actions">\n([\s\S]*?)\n    <\/div>\n/;
@@ -132,8 +133,7 @@ try {
           '    <div class="arcade-hub-actions" role="group" aria-label="Progress and shortcuts">\n' +
           actions[1] + '\n    </div>\n' + footer, 'Arcade utilities');
       } else {
-        const hangout = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Multiplayer online →</a>';
-        html = html.replace(/(<p class="arcade-mode-shortcut">.*?)(<\/p>)/, '$1 ' + hangout + '$2');
+        html = html.replace(/(<p class="arcade-mode-shortcut">.*?)(<\/p>)/, '$1 ' + gameNightLink + '$2');
       }
       const gameListReturn = '    <p class="footer-note"><a href="#hub-games">Back to games</a></p>';
       if (!html.includes('<footer class="site-footer site-footer--play">')) {
