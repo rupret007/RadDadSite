@@ -7,7 +7,7 @@ const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { versionArcadeAssets } = require('./lib/arcade-asset-versions.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const PIN = '407974a55c67703e0b9f658706ad9c1cdd35c4b7';
+const PIN = 'cd109710cddea873a61b3932018b9be61f85a94d';
 const FILES = ['index.html', 'hub.html', 'TurdAnoid.html', 'turdomania.html', 'turdtris.html',
   'turdjack.html', 'crapeights.html', 'turdrummy.html', 'turdspades.html', 'chess.html', 'turdrush.html',
   'neon-arkanoid.html', 'game.js', 'favicon.svg', 'assets', 'games'];
@@ -120,14 +120,19 @@ try {
       </div>
       ${gameNightLink}
     </section>`;
-      const heading = '<div class="arcade-grid-heading">';
       const hubActions = /    <div class="arcade-hub-actions">\n([\s\S]*?)\n    <\/div>\n/;
       const actions = html.match(hubActions);
       if (actions) {
-          html = html.replace("injectSkipLink(document, 'hub-games')", "injectSkipLink(document, 'hub-multiplayer', 'Skip to play options')");
+        html = html.replace("injectSkipLink(document, 'hub-games')", "injectSkipLink(document, 'hub-multiplayer', 'Skip to play options')");
         fs.copyFileSync(path.join(ROOT, 'scripts/arcade/arcade-hub.css'), path.join(stage, 'assets/arcade-hub.css'));
-        html = replaceRequired(html, heading, multiplayer + '\n\n    ' + heading, 'Arcade multiplayer entry');
         html = html.replace(hubActions, '');
+        const games = /    (<div class="arcade-grid-heading">[^\n]+<\/div>)[\n ]+(<section class="games" id="hub-games")( aria-labelledby="arcade-games-heading">)/;
+        if (!games.test(html)) throw new Error('Upstream game section changed');
+        html = html.replace(games, multiplayer + '\n\n    $2 tabindex="-1"$3\n      $1');
+        html = html.replace('    /* ---------- Card grid ---------- */',
+            '    /* ---------- Card grid ---------- */\n'
+            + '    #hub-games { scroll-margin-block: .75rem; }\n'
+            + '    #hub-games > .arcade-grid-heading { grid-column: 1 / -1; margin-bottom: 0; }');
         const footer = '    <p class="footer-note">';
         html = replaceRequired(html, footer,
           '    <div class="arcade-hub-actions" role="group" aria-label="Progress and shortcuts">\n' +
