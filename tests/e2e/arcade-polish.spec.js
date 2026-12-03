@@ -87,7 +87,9 @@ test('failed Turdtris download retries its exact mode link and retains the real 
     const url = page.url();
     broken = false;
     await page.locator('#suite-load-state button').click();
-    await page.waitForFunction(() => window.SuiteLoading.state === 'ready');
+    // Retry reloads this URL. The new document can start polling before the
+    // loader is installed, so keep waiting until it reports ready.
+    await page.waitForFunction(() => window.SuiteLoading?.state === 'ready');
     expect(page.url()).toBe(url);
     expect(await page.evaluate(() => Suite.isMuted())).toBe(true);
     await expect(page.locator('#musicToggle')).toHaveCount(0);
