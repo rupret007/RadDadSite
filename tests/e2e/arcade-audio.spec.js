@@ -12,10 +12,9 @@ async function enter(page, game) {
     }
     if (game === 'turdtris') await clickVisible(page, '[onclick="startAttractMode()"]');
     if (['turdjack', 'crapeights'].includes(game)) await clickVisible(page, '#closeGuideBtn');
-    if (game === 'turdrummy') {
-        await clickVisible(page, '#startRoundBtn');
-        for (let step = 0; step < 5; step++) await clickVisible(page, '#coachNextBtn');
-    }
+    // Leave Rummy's optional coach alone. A fast bot knock can end the
+    // round and hide the coach while a click on Next is in progress.
+    if (game === 'turdrummy') await clickVisible(page, '#startRoundBtn');
     if (game === 'turdspades') await clickVisible(page, '#quickStart');
     if (game === 'turdrush') await clickVisible(page, '#rush-start');
     if (game === 'chess') {
