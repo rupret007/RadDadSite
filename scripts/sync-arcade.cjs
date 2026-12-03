@@ -155,6 +155,7 @@ try {
     }
     fs.writeFileSync(path.join(stage, file), html);
   }
+  fs.appendFileSync(path.join(stage, 'assets/chess/chess.css'), '\n' + fs.readFileSync(path.join(ROOT, 'scripts/chess-compact.css'), 'utf8'));
   versionArcadeAssets(stage);
   fs.writeFileSync(path.join(stage, 'VENDORED.txt'), `Rad Dad Arcade: github.com/rupret007/Turdanoid@${sha}\nOriginal arcade material: same owner as RadDadSite. New chess modules/page and Chessground10.5.0: GPL-3.0-or-later. Spatial piece artwork by Maurizio Monge: MIT. chess.js 1.4.0: BSD-2-Clause. Stockfish.js 19.0.1: GPL-3.0. See assets/chess/credits.html, included licenses and corresponding-source archive.\nGenerated with node scripts/sync-arcade.cjs --source ../Turdanoid ${sha}. Edit the importer and scripts/arcade/, not play/.\nNo Stalemate recordings or private band-lab files are included.\n`);
   const inventory = walk(stage).map(file => `play/${path.relative(stage, file).split(path.sep).join('/')}`).sort();
