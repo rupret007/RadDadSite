@@ -6,6 +6,7 @@
 @media (max-width: 740px) and (max-height: 740px),
        (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
   .chess-page #setup { gap: 12px; padding: 14px; }
+  /* Keep the saved game prompt visible whenever Continue is available. */
   .chess-page #setup .setup-copy:not(:has(#continue:not([hidden]))),
   .chess-page #setup .setup-copy > :is(.setup-art, .chess-kicker, h2, p:not(#saved-description)) {
     display: none;
