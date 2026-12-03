@@ -117,11 +117,11 @@ try {
         .replace('Nine games. Zero dignity.', 'Pick a game. Beat your best.')
         .replace('Nine games • one sewer • Stalemate punk rock on every table', 'Nine free games. Sound effects optional. No sign-in.')
         .replace(/\s*<details class="changelog">[\s\S]*?<\/details>/, '');
-      const gameNightLink = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&amp;game-night=1">Open Game Night <span aria-hidden="true">→</span></a>';
+      const gameNightLink = '<a class="arcade-hangout-link" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&amp;game-night=1" aria-describedby="arcade-multiplayer-route">Open Hang Out <span aria-hidden="true">→</span></a>';
       const multiplayer = `<section class="arcade-multiplayer" id="hub-multiplayer" tabindex="-1" aria-labelledby="arcade-multiplayer-title">
       <div>
         <h2 id="arcade-multiplayer-title">Play with friends</h2>
-        <p>In Hang Out, open <strong>Activities</strong> and choose <strong>Multiplayer</strong>.</p>
+        <p id="arcade-multiplayer-route">In Hang Out, open <strong>Activities</strong> and choose <strong>Multiplayer</strong>.</p>
       </div>
       ${gameNightLink}
     </section>`;
