@@ -99,6 +99,11 @@ try {
     html = html.replace(/<head\b[^>]*>/i, `$&\n<meta name="robots" content="noindex,nofollow">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
     const themePath = path.relative(path.dirname(file), 'assets/raddad-arcade.css').split(path.sep).join('/');
     html = html.replace('</head>', `<link rel="stylesheet" href="${themePath}">\n</head>`);
+    if (file === 'chess.html') {
+        html = html.replace("<a class=\"chess-skip\" href=\"#board\">Skip to chessboard</a>",
+            "<a class=\"chess-skip chess-setup-skip\" href=\"#new-game\">Skip to match setup</a>\n<a class=\"chess-skip chess-board-skip\" href=\"#board\">Skip to chessboard</a>")
+            .replace("<form id=\"new-game\">", "<form id=\"new-game\" tabindex=\"-1\">");
+    }
     if (file === 'turdtris.html') {
       // This review uses game effects, with approved performances on the band
       // pages. Don't expose a game-specific switch for the disabled playlist.
