@@ -178,7 +178,9 @@ test.describe('homepage without JavaScript', () => {
         await page.goto('/#hang-out');
         const announcement = page.getByRole('region', { name: 'Hang Out', exact: true });
         await announcement.getByRole('link', { name: 'Single player', exact: true }).click();
-        await expect(page).toHaveURL(/\/play\/$/);
+        await expect(page).toHaveURL(/\/play\/#hub-games$/);
+        await expect(page.getByRole('region', { name: 'Single-player games' })).toBeFocused();
+        await expect(page.getByRole('heading', { name: 'Single-player games' })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Rad Dad Arcade' })).toBeVisible();
         const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Open Game Night', exact: true });
         expect((await online.boundingBox()).height).toBeGreaterThanOrEqual(44);
