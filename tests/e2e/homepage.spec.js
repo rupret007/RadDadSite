@@ -168,7 +168,7 @@ test.describe('homepage without JavaScript', () => {
         await expect(page.getByRole('heading', { name: 'Pick a nickname' })).toBeVisible();
     });
 
-    test('the solo Arcade links directly to online multiplayer without JavaScript', async ({ page }) => {
+    test('the solo Arcade opens Hang Out with multiplayer instructions without JavaScript', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
         const destination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&game-night=1';
         await page.route(url => url.href === destination, route => route.fulfill({
@@ -180,9 +180,10 @@ test.describe('homepage without JavaScript', () => {
         await announcement.getByRole('link', { name: 'Single player', exact: true }).click();
         await expect(page).toHaveURL(/\/play\/#hub-games$/);
         await expect(page.getByRole('region', { name: 'Single-player games' })).toBeFocused();
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
         await expect(page.getByRole('heading', { name: 'Single-player games' })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Rad Dad Arcade' })).toBeVisible();
-        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Open Game Night', exact: true });
+        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Open Hang Out', exact: true });
         expect((await online.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await online.click();
         await expect(page).toHaveURL(destination);
