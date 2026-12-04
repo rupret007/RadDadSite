@@ -31,8 +31,9 @@ behind a fail-open module check.
 
 The same file carries the unlisted Songbook shortcut for the canonical
 `raddadband.com` host. Apache returns a temporary redirect for `/songbook` and
-`/songbook/`. The private Songbook manages sign-in and its audience. Roll back
-the shortcut by reverting its conditional block through the main branch sync.
+`/songbook/`. Anyone with the link can view the Songbook, and band editors
+sign in at the destination. Roll back the shortcut by reverting its conditional
+block through the main branch sync.
 
 This file is for the existing root mirror. The explicit `dist/client` inventory
 continues to exclude `.htaccess` and source/build files; clean-artifact hosting
