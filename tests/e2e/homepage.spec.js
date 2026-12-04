@@ -284,3 +284,24 @@ test('a compact phone shows the band identity before the activity promotion', as
     await page.addStyleTag({ content: '.brand__text { color: #000; }' });
     await expect(page.locator('.brand__text strong')).toHaveCSS('color', 'rgb(243, 242, 238)');
 });
+
+test.describe('mobile artwork', () => {
+    test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+
+    for (const path of ['/', '/qr/']) {
+        test(`loads smaller artwork with the original band and video links on ${path}`, async ({ page }) => {
+            await page.goto(path);
+            const logo = page.locator('.site-header #logo');
+            await expect.poll(() => logo.evaluate(image => image.complete && image.naturalWidth)).toBe(256);
+            await expect(logo).toHaveAttribute('src', /rad-dad-mark-256\.jpg$/);
+            await expect(page.locator('[property="og:image"]')).toHaveAttribute('content', 'https://raddadband.com/RadDad_Logo.jpg');
+
+            const thumbnail = page.locator('img[src$="the-middle-jimmy-eat-world-thumbnail.webp"]').first();
+            await thumbnail.scrollIntoViewIfNeeded();
+            await expect.poll(() => thumbnail.evaluate(image =>
+                image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : ''
+            )).toBe('/assets/the-middle-jimmy-eat-world-thumbnail-768.webp');
+            await expect(thumbnail.locator('xpath=ancestor::a[1]')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=iMrxzCQ7lVs');
+        });
+    }
+});
