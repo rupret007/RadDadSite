@@ -129,6 +129,8 @@
     .evergreen .show-card { padding: .85rem; }
 }
 @media (max-width: 480px) and (orientation: portrait) {
+    .evergreen .site-header__inner { column-gap: .4rem; }
+    .header-socials { gap: .375rem; }
     .qr-intro { padding-block: 1.75rem; }
     .qr-intro h1 { font-size: clamp(1.85rem, 7.4vw, 3rem); }
     .qr-intro .band-hero__actions { margin-top: 1rem; }

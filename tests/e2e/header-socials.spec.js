@@ -89,3 +89,21 @@ test.describe('social icons without JavaScript', () => {
         await expectSocialLinks(page);
     });
 });
+
+test('the band name fits on one line beside the social links at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const path of ['/', '/qr/']) {
+        await page.goto(path);
+        const fit = await page.locator('.site-header').evaluate(header => {
+            const name = document.createRange();
+            name.selectNodeContents(header.querySelector('.brand__text strong'));
+            const socials = header.querySelector('.header-socials').getBoundingClientRect();
+            return {
+                lines: name.getClientRects().length,
+                gap: socials.left - name.getBoundingClientRect().right
+            };
+        });
+        expect(fit.lines, path).toBe(1);
+        expect(fit.gap, path).toBeGreaterThanOrEqual(5);
+    }
+});
