@@ -185,8 +185,12 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
 @media (max-width:540px) {
     .home-page .site-nav { gap:3px; }
     .home-page .video-grid { grid-template-columns:1fr; }
-    .home-page .band-hero { padding-top:20px; }
-    .home-page .band-hero__actions { gap:.65rem; margin-top:1rem; }
+    .home-page .band-hero { padding-top:16px; }
+    .home-page .band-hero__lede { margin-top:1rem; }
+    .home-page .band-hero__actions { gap:.65rem; margin-top:.8rem; }
+    .hero-activity { padding:.7rem .85rem; }
+    .hero-activity p { margin-bottom:.6rem; }
+    .hero-activity__actions .button { flex:1 1 7.5rem; padding-inline:.5rem; }
     .home-page .band-hero__actions .button { flex:1 1 0; min-width:0; min-height:44px; padding:.6rem .5rem; line-height:1.25; }
     .home-page .band-hero__actions [aria-hidden="true"] { display:none; }
     .home-page .hero-performance__caption { grid-template-columns:1fr; }
