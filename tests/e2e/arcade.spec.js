@@ -359,3 +359,32 @@ test('Crapjack keyboard users can skip the cabinet controls to the table', async
     await expect(table).toBeFocused();
     await expect(table.getByRole('heading', { name: 'Dealer, Toilet Boss', exact: true })).toBeVisible();
 });
+
+test.describe('Turdtris short landscape', () => {
+    test.use({ hasTouch: true, reducedMotion: 'reduce' });
+
+    test('keeps the well and all seven touch controls usable at 440 by 280', async ({ page }) => {
+        await page.setViewportSize({ width: 440, height: 280 });
+        await page.goto('/play/turdtris.html');
+        await page.locator('#attractPlay').tap();
+        const well = page.locator('#game');
+        await expect(well).toBeInViewport({ ratio: 1 });
+        expect((await well.boundingBox()).height).toBeGreaterThanOrEqual(120);
+
+        const controls = page.locator('#touchButtonsMain button, #touchButtonsMeta button');
+        await expect(controls).toHaveCount(7);
+        for (const control of await controls.all()) {
+            const target = await control.evaluate(button => {
+                const { x, y, width, height } = button.getBoundingClientRect();
+                const usable = [y + 2, y + height / 2, y + height - 2]
+                    .every(at => button.contains(document.elementFromPoint(x + width / 2, at)));
+                return { width, height, usable };
+            });
+            expect(target.width).toBeGreaterThanOrEqual(44);
+            expect(target.height).toBeGreaterThanOrEqual(44);
+            expect(target.usable).toBe(true);
+        }
+        await page.locator('#touchButtonsMeta [data-action="pause"]').tap();
+        await expect(page.locator('#pauseOverlay')).toBeVisible();
+    });
+});
