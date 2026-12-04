@@ -129,6 +129,7 @@
     .evergreen .show-card { padding: .85rem; }
 }
 @media (max-width: 480px) and (orientation: portrait) {
+    /* Leave room for the wordmark and all three 44px social links. */
     .evergreen .site-header__inner { column-gap: .4rem; }
     .header-socials { gap: .375rem; }
     .qr-intro { padding-block: 1.75rem; }
