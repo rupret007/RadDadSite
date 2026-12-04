@@ -4,3 +4,8 @@
 RedirectMatch 404 "(?i)^/(?:\.git|\.github|\.openai|gpt|backup_restore_point|private|scripts|tests|worker|node_modules|test-results|playwright-report|docs|pr-assets|dist|preview-dist)(?:/|$)"
 RedirectMatch 404 "(?i)^/(?:\.env(?:\.[^/]*)?|\.gitattributes|\.gitignore|\.htaccess|README(?:\.md)?|AGENTS\.md|package(?:-lock)?\.json|playwright(?:\.live)?\.config\.js|vitest\.config\.js|npm-debug\.log|preview-artifact\.json|raddad-festival-poster\.jpg|wildflower-poster\.jpg)(?:/|$)"
 RedirectMatch 404 "(?i)^/(?:RadDad_OnePage_Site(?:_v[234])?|RadDad_Website)\.zip(?:/|$)"
+
+# Unlisted band shortcut. The destination handles sign-in and band access.
+<If "%{HTTP_HOST} == 'raddadband.com'">
+    RedirectMatch 302 "^/songbook/?$" "https://rad-dad-songbook.jeffstory007.chatgpt.site/"
+</If>

@@ -7,7 +7,7 @@ same representative paths responded on raddadband.com, its www host and
 lazypunksunite.com. Status/headers were recorded without reading those bodies.
 The configured Sites Worker's recovery filter cannot protect this Apache path.
 
-The root `.htaccess` adds only three `RedirectMatch 404` directives: exact
+The root `.htaccess` has three `RedirectMatch 404` directives: exact
 nonpublic root directories, exact nonpublic/config root filenames and the five
 named historical ZIPs. Matching is case-insensitive and respects path-segment
 boundaries. All tracked nonpublic root entries are covered. The focused test
@@ -26,8 +26,13 @@ class; numeric404 uses no destination. The host must enable `mod_alias` and
 permit these overrides. See [mod_alias](https://httpd.apache.org/docs/2.4/mod/mod_alias.html#redirectmatch)
 and [per-directory configuration](https://httpd.apache.org/docs/2.4/howto/htaccess.html).
 No server, DNS, virtual-host or system-Apache configuration is changed by this
-repository patch. The three directives are intentionally not hidden behind a
-fail-open module check.
+repository patch. The three boundary directives are intentionally not hidden
+behind a fail-open module check.
+
+The same file carries the unlisted Songbook shortcut for the canonical
+`raddadband.com` host. Apache returns a temporary redirect for `/songbook` and
+`/songbook/`. The private Songbook manages sign-in and its audience. Roll back
+the shortcut by reverting its conditional block through the main branch sync.
 
 This file is for the existing root mirror. The explicit `dist/client` inventory
 continues to exclude `.htaccess` and source/build files; clean-artifact hosting

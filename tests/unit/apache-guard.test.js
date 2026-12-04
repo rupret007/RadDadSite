@@ -8,7 +8,8 @@ import { CLIENT_SOURCE_PATHS } from '../../scripts/lib/production-artifact.mjs';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const guard = await readFile(new URL('../../.htaccess', import.meta.url), 'utf8');
 const directives = guard.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-const patterns = directives.map(line => {
+const songbook = directives.slice(-3);
+const patterns = directives.slice(0, -3).map(line => {
     const match = line.match(/^RedirectMatch 404 "\(\?i\)(.+)"$/);
     if (!match) throw new Error(`Unexpected Apache boundary directive: ${line}`);
     return new RegExp(match[1], 'i');
@@ -58,5 +59,22 @@ describe('legacy Apache root mirror source boundary', () => {
         }
         const uncovered = [...entries].filter(([name, directory]) => !denied('/' + name + (directory ? '/source-boundary-probe' : '')));
         expect(uncovered, 'New source-only root paths must be denied without blocking the public inventory').toEqual([]);
+    });
+});
+
+describe('unlisted Rad Dad Songbook shortcut', () => {
+    it('uses the exact temporary redirect on the canonical Rad Dad host', () => {
+        expect(songbook).toEqual([
+            `<If "%{HTTP_HOST} == 'raddadband.com'">`,
+            'RedirectMatch 302 "^/songbook/?$" "https://rad-dad-songbook.jeffstory007.chatgpt.site/"',
+            '</If>'
+        ]);
+    });
+
+    it('stays out of the public HTML inventory', async () => {
+        for (const path of CLIENT_SOURCE_PATHS.filter(path => path.endsWith('.html'))) {
+            const html = await readFile(new URL('../../' + path, import.meta.url), 'utf8');
+            expect(html, path).not.toMatch(/raddadband\.com\/songbook|rad-dad-songbook\.jeffstory007\.chatgpt\.site|href\s*=\s*["'](?:\.\/|\/)?songbook(?:[/"'?#])/i);
+        }
     });
 });
