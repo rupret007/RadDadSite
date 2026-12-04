@@ -121,7 +121,7 @@ test.describe('homepage without JavaScript', () => {
 
     test('booking and navigation are readable when stylesheets are blocked', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });
-        await page.route('**/*.css', route => route.abort('blockedbyclient'));
+        await page.route(url => url.pathname.endsWith('.css'), route => route.abort('blockedbyclient'));
         await page.goto('/');
         await expect(page.locator('#logo')).toHaveJSProperty('width', 56);
         const nav = page.getByRole('navigation', { name: 'Primary navigation' });

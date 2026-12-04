@@ -85,7 +85,7 @@ test('QR skip and section links move keyboard focus to their destinations', asyn
 });
 
 test('the printed QR landing keeps a compact logo when styles fail', async ({ page }) => {
-    await page.route('**/*.css', route => route.abort('blockedbyclient'));
+    await page.route(url => url.pathname.endsWith('.css'), route => route.abort('blockedbyclient'));
     await page.goto('/qr/');
     const logo = page.locator('#logo');
     await expect(logo).toBeVisible();
