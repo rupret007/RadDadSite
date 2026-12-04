@@ -266,6 +266,7 @@ REQUIRED_PRODUCTION_PATHS=(
     "script.js"
     "show-state.js"
     "site-analytics.js"
+    "songbook/index.html"
     "styles.css"
     "tap/index.html"
     "version.json"
@@ -318,11 +319,13 @@ with tempfile.TemporaryDirectory() as temporary:
         "script.js",
         "show-state.js",
         "site-analytics.js",
+        "songbook/index.html",
         "styles.css",
         "tap/index.html",
     ]
     if variant in {"legacy-inventory", "legacy-unsafe-path"}:
         source_paths.remove("site-analytics.js")
+        source_paths.remove("songbook/index.html")
     source_paths += json.loads(Path(os.sys.argv[4]).read_text()) + ["raddad.css"]
     for relative_path in source_paths:
         path = root / relative_path

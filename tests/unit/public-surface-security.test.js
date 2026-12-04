@@ -10,7 +10,8 @@ const PUBLIC_HTML = [
     'index.html',
     'qr/index.html',
     'tap/index.html',
-    'nfc/index.html'
+    'nfc/index.html',
+    'songbook/index.html'
 ];
 const PUBLIC_CLIENT_TEXT = [
     ...PUBLIC_HTML,

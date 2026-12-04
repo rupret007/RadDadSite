@@ -29,11 +29,11 @@ No server, DNS, virtual-host or system-Apache configuration is changed by this
 repository patch. The three boundary directives are intentionally not hidden
 behind a fail-open module check.
 
-The same file carries the unlisted Songbook shortcut for the canonical
-`raddadband.com` host. Apache returns a temporary redirect for `/songbook` and
-`/songbook/`. Anyone with the link can view the Songbook, and band editors
-sign in at the destination. Roll back the shortcut by reverting its conditional
-block through the main branch sync.
+The unlisted `/songbook` shortcut uses the same static page pattern as
+`/tap` and `/nfc`. The host opens `/songbook/` and its `index.html`
+forwards browsers to the Songbook. The page is included in both the root
+mirror and the clean client artifact. Roll back the shortcut by reverting
+the static page and inventory changes through the main branch sync.
 
 This file is for the existing root mirror. The explicit `dist/client` inventory
 continues to exclude `.htaccess` and source/build files; clean-artifact hosting

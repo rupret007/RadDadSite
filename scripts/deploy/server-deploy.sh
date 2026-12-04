@@ -716,6 +716,7 @@ CURRENT_PRODUCTION_FILES = {
     "script.js",
     "show-state.js",
     "site-analytics.js",
+    "songbook/index.html",
     "styles.css",
     "tap/index.html",
     "version.json",

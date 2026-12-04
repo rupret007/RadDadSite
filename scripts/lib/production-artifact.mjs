@@ -47,6 +47,7 @@ export const CLIENT_SOURCE_PATHS = Object.freeze([
     'script.js',
     'show-state.js',
     'site-analytics.js',
+    'songbook/index.html',
     'styles.css',
     'tap/index.html'
 ]);

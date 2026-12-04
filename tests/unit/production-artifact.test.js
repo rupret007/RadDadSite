@@ -167,6 +167,7 @@ describe('production artifact generation', () => {
         await expect(readFile(join(artifactRoot, 'worker/index.js'))).rejects.toThrow();
         await expect(readFile(join(artifactRoot, 'nfc/index.html'), 'utf8')).resolves.toBeTruthy();
         await expect(readFile(join(artifactRoot, 'tap/index.html'), 'utf8')).resolves.toBeTruthy();
+        await expect(readFile(join(artifactRoot, 'songbook/index.html'), 'utf8')).resolves.toContain('Continue to the Songbook');
         await expect(readFile(join(artifactRoot, 'qr/index.html'), 'utf8')).resolves.toBeTruthy();
         await expect(readFile(join(artifactRoot, 'qr/script.js'), 'utf8')).resolves.toBeTruthy();
         await expect(readFile(join(artifactRoot, 'qr/styles.css'), 'utf8')).resolves.toBeTruthy();
@@ -191,7 +192,7 @@ describe('production artifact generation', () => {
                 expect(html).not.toContain('*.goatcounter.com');
             }
         }
-        for (const file of ['tap/index.html', 'nfc/index.html', 'play/assets/chess/credits.html']) {
+        for (const file of ['tap/index.html', 'nfc/index.html', 'songbook/index.html', 'play/assets/chess/credits.html']) {
             expect(await readFile(join(artifactRoot, file), 'utf8')).not.toContain(origin);
         }
         await expect(readFile(join(artifactRoot, 'private/index.html'))).rejects.toThrow();
