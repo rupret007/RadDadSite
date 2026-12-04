@@ -157,6 +157,7 @@ textarea:focus-visible {
 }
 
 .brand__text strong {
+    color: var(--cream);
     font-family: var(--display);
     font-size: 1.35rem;
     letter-spacing: 0.05em;

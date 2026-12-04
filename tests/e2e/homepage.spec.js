@@ -183,7 +183,7 @@ test.describe('homepage without JavaScript', () => {
         await page.evaluate(() => document.fonts.ready.then(() => {}));
         await expect(page.getByRole('heading', { name: 'Single-player games' })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Rad Dad Arcade' })).toBeVisible();
-        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Open Hang Out', exact: true });
+        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Play multiplayer', exact: true });
         expect((await online.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await online.click();
         await expect(page).toHaveURL(destination);
@@ -199,6 +199,19 @@ test.describe('homepage without JavaScript', () => {
         await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
         await expect(page.locator('.header-socials a')).toHaveCount(3);
     });
+});
+
+test('a compact phone shows both Hang Out and solo shortcuts on the first screen', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const spotlight = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
+    for (const label of ['Join Hang Out', 'Play solo']) {
+        const link = spotlight.getByRole('link', { name: label, exact: true });
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
 });
 
 test('keyboard navigation focuses the main content and names the Videos destination', async ({ page }) => {
@@ -266,4 +279,8 @@ test('a compact phone shows the band identity before the activity promotion', as
     const activity = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
     await expect(title).toBeInViewport({ ratio: 1 });
     expect((await title.boundingBox()).y).toBeLessThan((await activity.boundingBox()).y);
+
+    // The wordmark should stay readable when its surrounding text has a dark fill.
+    await page.addStyleTag({ content: '.brand__text { color: #000; }' });
+    await expect(page.locator('.brand__text strong')).toHaveCSS('color', 'rgb(243, 242, 238)');
 });
