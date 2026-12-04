@@ -196,3 +196,32 @@ for (const path of ['/', '/qr/']) {
         await expect(card.frameLocator('iframe').locator('body')).toContainText('Apple Music fixture');
     });
 }
+
+for (const [path, provider, hostname] of [['/', 'Apple Music', 'music.apple.com'], ['/qr/', 'Amazon Music', 'music.amazon.com']]) {
+    test(`${path} opening ${provider} stops the inline preview and preserves the official link`, async ({ page, context }) => {
+        await context.route(url => url.hostname === hostname, route => route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><title>Streaming destination</title>'
+        }));
+        await page.route('https://embed.music.apple.com/**', route => route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><p>Apple Music fixture</p>'
+        }));
+        await page.goto(path);
+        const card = page.locator('.song-desk');
+        const preview = card.locator('[data-load-preview]');
+        await preview.click();
+        await expect(card.frameLocator('iframe').locator('body')).toContainText('Apple Music fixture');
+        const stream = card.getByRole('link', { name: new RegExp(provider) });
+        const destination = await stream.getAttribute('href');
+        await stream.focus();
+        const opened = page.waitForEvent('popup');
+        await page.keyboard.press('Enter');
+        const popup = await opened;
+        await expect(popup).toHaveURL(destination);
+        await expect(card.locator('iframe')).toHaveCount(0);
+        await expect(preview).toHaveText('Load Apple Music preview');
+        await expect(card.getByRole('status')).toBeHidden();
+        await popup.close();
+    });
+}

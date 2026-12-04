@@ -109,6 +109,13 @@
                 frame.src = source.getAttribute('src');
                 host.append(frame);
             });
+            host.closest('.song-desk')?.querySelectorAll('.song-desk__actions a').forEach(link => {
+                link.addEventListener('click', event => {
+                    // A regular activation hands playback over to the streaming tab.
+                    if (frame && event.button === 0 && !event.altKey && !event.ctrlKey
+                        && !event.metaKey && !event.shiftKey) reset();
+                });
+            });
             window.addEventListener('pagehide', reset);
         });
 

@@ -105,6 +105,11 @@ try {
             .replace("<form id=\"new-game\">", "<form id=\"new-game\" tabindex=\"-1\">");
     }
     if (file === 'turdtris.html') {
+      html = html.replace('      <button class="btn" id="attractPlay"',
+          '      <a class="btn subtle" href="./#hub-games">Back to Arcade</a>\n      <button class="btn" id="attractPlay"')
+          .replaceAll('.welcome-actions .btn:first-child', '.welcome-actions button.btn:first-of-type')
+          .replace('.welcome-actions {\n  margin-top: 10px;', '.welcome-actions a.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }\n\n.welcome-actions {\n  margin-top: 10px;')
+          .replace('.welcome-actions .btn {\n    flex: 1 1 140px;', '.welcome-actions .btn {\n    flex: 1 1 118px;');
       // This review uses game effects, with approved performances on the band
       // pages. Don't expose a game-specific switch for the disabled playlist.
       html = replaceRequired(html, '          <button class="btn subtle" id="musicToggle" type="button" onclick="toggleMusic()">♫ Music on</button>\n', '', 'Turdtris music control');

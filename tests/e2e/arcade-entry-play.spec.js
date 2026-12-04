@@ -63,3 +63,17 @@ test('the Arcade footer leads back to the band and booking on a compact phone', 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('#band-title')).toBeVisible();
 });
+
+
+test('Turdtris can return to the solo games directly from its start guide', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/play/turdtris.html');
+    const guide = page.getByRole('dialog', { name: 'Start Turdtris' });
+    const back = guide.getByRole('link', { name: 'Back to Arcade', exact: true });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await back.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/play\/#hub-games$/);
+    await expect(page.getByRole('region', { name: 'Single-player games' })).toBeFocused();
+});
