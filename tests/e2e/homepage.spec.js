@@ -141,8 +141,10 @@ test.describe('homepage without JavaScript', () => {
             body: '<!doctype html><html lang="en"><title>Hang Out</title><h1>Pick a nickname</h1></html>'
         }));
         await page.goto('/');
-        const spotlight = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
-        const join = spotlight.getByRole('link', { name: 'Join Hang Out', exact: true });
+        const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
+        const join = spotlight.getByRole('link', { name: 'Hang Out', exact: true });
+        await expect(spotlight.getByRole('link', { name: 'Play with friends', exact: true })).toHaveAttribute('href',
+            'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&from=home');
         await expect(join).toBeVisible();
         await expect(join).toHaveAttribute('href', destination);
         await expect(spotlight.getByRole('link', { name: 'Play solo', exact: true })).toHaveAttribute('href', 'play/#hub-games');
@@ -201,13 +203,13 @@ test.describe('homepage without JavaScript', () => {
     });
 });
 
-test('a compact phone shows both Hang Out and solo shortcuts on the first screen', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
+for (const [width, height] of [[320, 568], [375, 667]]) test(`a ${width}px phone shows all three activity shortcuts on the first screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
-    const spotlight = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
-    for (const label of ['Join Hang Out', 'Play solo']) {
+    const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
+    for (const label of ['Play with friends', 'Play solo', 'Hang Out']) {
         const link = spotlight.getByRole('link', { name: label, exact: true });
         await expect(link).toBeInViewport({ ratio: 1 });
         expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -276,7 +278,7 @@ test('a compact phone shows the band identity before the activity promotion', as
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.goto('/');
     const title = page.locator('#band-title');
-    const activity = page.getByRole('region', { name: 'Hang Out and Arcade are here' });
+    const activity = page.getByRole('region', { name: 'Hang Out & Arcade' });
     await expect(title).toBeInViewport({ ratio: 1 });
     expect((await title.boundingBox()).y).toBeLessThan((await activity.boundingBox()).y);
 

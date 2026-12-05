@@ -30,25 +30,28 @@
     background: var(--ink-soft);
     color: var(--cream);
 }
-.hero-activity .hero-activity__title {
+.hero-activity h2 {
     color: var(--lime);
     font: 800 1.1rem/1.2 var(--display);
     margin: 0;
 }
-.hero-activity p {
-    margin: .4rem 0 .75rem;
-    font-size: .9rem;
-    line-height: 1.45;
-}
 .hero-activity__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .65rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+    margin-block-start: .55rem;
 }
 .hero-activity__actions .button {
+    justify-content: center;
     min-height: 44px;
-    padding: .5rem .8rem;
-    font-size: .85rem;
+    padding: .45rem .6rem;
+    font-size: .9rem;
+    line-height: 1.2;
+    text-align: center;
+}
+@media (max-width: 520px) {
+    .hero-activity__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-activity__online { grid-column: 1 / -1; }
 }
 
 
@@ -189,8 +192,6 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
     .home-page .band-hero__lede { margin-top:1rem; }
     .home-page .band-hero__actions { gap:.65rem; margin-top:.8rem; }
     .hero-activity { padding:.7rem .85rem; }
-    .hero-activity p { margin-bottom:.6rem; }
-    .hero-activity__actions .button { flex:1 1 7.5rem; padding-inline:.5rem; }
     .home-page .band-hero__actions .button { flex:1 1 0; min-width:0; min-height:44px; padding:.6rem .5rem; line-height:1.25; }
     .home-page .band-hero__actions [aria-hidden="true"] { display:none; }
     .home-page .hero-performance__caption { grid-template-columns:1fr; }
