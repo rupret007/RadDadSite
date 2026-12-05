@@ -170,7 +170,7 @@ test.describe('homepage without JavaScript', () => {
 
     test('the solo Arcade opens Hang Out with multiplayer instructions without JavaScript', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 800 });
-        const destination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&game-night=1';
+        const destination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad';
         await page.route(url => url.href === destination, route => route.fulfill({
             contentType: 'text/html',
             body: '<!doctype html><html lang="en"><title>Hang Out</title><h1>Pick a nickname</h1></html>'

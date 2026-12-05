@@ -8,14 +8,14 @@ test('Arcade keyboard entry reaches multiplayer and then the first solo game', a
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
     const multiplayer = page.getByRole('region', { name: 'Play with friends' });
-    await expect(multiplayer.getByText('Choose a nickname, then start or join Game Night in Hang Out.', { exact: true })).toBeVisible();
+    await expect(multiplayer.getByText('Choose a game and invite friends or add computer players.', { exact: true })).toBeVisible();
     await expect(multiplayer).toBeFocused();
     await expect(page).toHaveURL(/#hub-multiplayer$/);
     await expect(skip).toHaveAccessibleName('Skip to play options');
     await page.keyboard.press('Tab');
     const hangout = multiplayer.getByRole('link', { name: 'Play multiplayer' });
-    await expect(hangout).toHaveAttribute('href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad&game-night=1');
-    await expect(hangout).toHaveAccessibleDescription('Choose a nickname, then start or join Game Night in Hang Out.');
+    await expect(hangout).toHaveAttribute('href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad');
+    await expect(hangout).toHaveAccessibleDescription('Choose a game and invite friends or add computer players.');
     await expect(hangout).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#hub-games .game-card').first()).toBeFocused();
