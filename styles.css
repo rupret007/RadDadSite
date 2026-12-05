@@ -204,7 +204,6 @@ textarea:focus-visible {
     letter-spacing: 0.08em;
     text-decoration: none;
     text-transform: uppercase;
-    transition: color 160ms ease;
 }
 
 .site-nav a:hover {
@@ -711,6 +710,8 @@ html[data-show-phase="complete"] .show-moment {
     background: var(--blue);
     color: var(--ink);
     box-shadow: 0 11px 28px rgba(0, 158, 232, 0.2);
+    /* Keep the background fully opaque on the first styled frame. */
+    transition-property: transform, box-shadow, border-color;
 }
 
 .button--primary:hover {
