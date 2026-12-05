@@ -63,6 +63,13 @@ afterEach(async () => {
 });
 
 describe('production artifact identity', () => {
+    it('includes the Turd Rush fallback renderer in the local and host deployment inventories', async () => {
+        const renderer = 'play/games/turdrush-flat-renderer.js';
+        expect(CLIENT_SOURCE_PATHS).toContain(renderer);
+        const deployment = await readFile(join(repoRoot, 'scripts', 'deploy', 'server-deploy.sh'), 'utf8');
+        expect(deployment).toContain(JSON.stringify(renderer));
+    });
+
     it('uses exact CI overrides and canonicalizes the timestamp', () => {
         expect(resolveBuildIdentity({
             projectRoot: repoRoot,
