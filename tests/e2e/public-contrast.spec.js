@@ -159,9 +159,13 @@ for (const path of ['/', '/qr/']) {
 test('the QR navigation and primary action have full contrast on the first styled frame', async ({ page }) => {
     // Simulate a paint before the shared stylesheet has arrived.
     await page.route(url => url.pathname === '/styles.css', route =>
-        route.fulfill({ contentType: 'text/css', body: '' }), { times: 1 });
+        route.fulfill({ contentType: 'text/css', body: '' }));
     await page.goto('/qr/');
-    const colors = await page.evaluate(async () => {
+    const stylesheet = page.locator('link[href^="../styles.css"]');
+    const response = await page.request.get(await stylesheet.evaluate(link => link.href));
+    expect(response.ok()).toBe(true);
+    const css = await response.text();
+    const colors = await page.evaluate(async (css) => {
         const nav = document.querySelector('.site-nav a');
         const primary = document.querySelector('.button--primary');
         getComputedStyle(nav).color;
@@ -169,16 +173,15 @@ test('the QR navigation and primary action have full contrast on the first style
         await new Promise(resolve => requestAnimationFrame(resolve));
 
         const sheet = document.querySelector('link[href^="../styles.css"]');
-        const response = await fetch(sheet.href);
         const style = document.createElement('style');
-        style.textContent = await response.text();
+        style.textContent = css;
         sheet.replaceWith(style);
         return {
             nav: getComputedStyle(nav).color,
             foreground: getComputedStyle(primary).color,
             background: getComputedStyle(primary).backgroundColor
         };
-    });
+    }, css);
     expect(colors).toEqual({
         nav: 'rgb(201, 187, 169)',
         foreground: 'rgb(23, 20, 16)',
