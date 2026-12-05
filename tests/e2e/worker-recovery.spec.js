@@ -1,69 +1,82 @@
 const fs = require('node:fs/promises');
+const http = require('node:http');
+const { once } = require('node:events');
 const path = require('node:path');
-const { test, expect } = require('./fixtures');
+const { Readable } = require('node:stream');
+const { test: base, expect } = require('./fixtures');
 
 const CALENDAR_PATH = '/assets/rad-dad-friends-guitars-growlers-2026.ics';
 const FLYER_PATH = '/assets/rad-dad-friends-guitars-growlers-2026-v2-full.png';
 const BEFORE_SHOW = new Date('2026-09-10T12:00:00-05:00');
 
-// Load the exact dependency-free worker source without changing this CommonJS
-// test package or copying its routing decisions into the browser fixture.
-async function routeThroughWorker(context, baseURL, missingPaths = []) {
-    const source = await fs.readFile(path.resolve(__dirname, '../../worker/index.js'), 'utf8');
-    const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-    const origin = new URL(baseURL).origin;
-    const deliberatelyMissing = new Set(missingPaths);
-    const requests = [];
+// Let the browser follow actual HTTP redirects. Intercepted Playwright
+// responses cannot model redirect chains in every browser.
+const test = base.extend({
+    missingWorkerAssets: [[], { option: true }],
+    recoveryWorker: async ({ baseURL, missingWorkerAssets }, use) => {
+        const source = await fs.readFile(path.resolve(__dirname, '../../worker/index.js'), 'utf8');
+        const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+        const requests = [];
+        const missing = new Set(missingWorkerAssets);
+        let origin;
+        const assets = {
+            async fetch(request) {
+                const url = new URL(request.url);
+                if (url.origin !== origin) throw new Error('Worker fixture refused a nonlocal request.');
+                if (missing.has(url.pathname)) return new Response('Missing fixture asset', { status: 404 });
 
-    const assets = {
-        async fetch(request) {
-            const url = new URL(request.url);
-            if (url.origin !== origin) {
-                throw new Error(`Worker fixture refused a nonlocal asset request: ${url.origin}`);
+                const target = new URL(baseURL);
+                target.pathname = url.pathname;
+                target.search = url.search;
+                const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+                const response = await fetch(target, {
+                    method: request.method,
+                    headers: { accept: request.headers.get('accept') || '*/*' },
+                    body: hasBody ? Buffer.from(await request.arrayBuffer()) : undefined,
+                    redirect: 'manual'
+                });
+                const headers = new Headers(response.headers);
+                for (const name of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(name);
+                return new Response(response.body, { status: response.status, headers });
             }
-            if (deliberatelyMissing.has(url.pathname)) {
-                return new Response('Missing fixture asset', { status: 404 });
+        };
+
+        let fixtureError;
+        const server = http.createServer(async (incoming, outgoing) => {
+            try {
+                const url = new URL(incoming.url, origin);
+                if (url.origin !== origin) throw new Error('Worker fixture refused a nonlocal route.');
+                const { method, headers } = incoming;
+                requests.push({ url: url.href, method, headers });
+                const hasBody = method !== 'GET' && method !== 'HEAD';
+                const request = new Request(url, {
+                    method, headers, body: hasBody ? Readable.toWeb(incoming) : undefined, duplex: 'half'
+                });
+                const response = await worker.fetch(request, { ASSETS: assets });
+                outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+                outgoing.end(Buffer.from(await response.arrayBuffer()));
+            } catch (error) {
+                fixtureError = error;
+                if (!outgoing.headersSent) outgoing.writeHead(500);
+                outgoing.end();
             }
-
-            // API requests bypass browser routing. The existing offline fixture
-            // guards this API too; redirects remain disabled on the asset hop.
-            const response = await context.request.fetch(url.href, {
-                method: request.method,
-                headers: Object.fromEntries(request.headers),
-                data: ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(await request.arrayBuffer()),
-                maxRedirects: 0
-            });
-            const headers = response.headers();
-            delete headers['content-encoding'];
-            delete headers['content-length'];
-            delete headers['transfer-encoding'];
-            return new Response(request.method === 'HEAD' ? null : await response.body(), {
-                status: response.status(),
-                headers
-            });
-        }
-    };
-
-    // Nonlocal requests fall through to the existing synthetic provider fixtures.
-    await context.route(url => url.origin === origin, async route => {
-        const browserRequest = route.request();
-        const headers = await browserRequest.allHeaders();
-        const method = browserRequest.method();
-        requests.push({ url: browserRequest.url(), method, headers });
-        const response = await worker.fetch(new Request(browserRequest.url(), {
-            method,
-            headers,
-            body: ['GET', 'HEAD'].includes(method) ? undefined : browserRequest.postDataBuffer()
-        }), { ASSETS: assets });
-        await route.fulfill({
-            status: response.status,
-            headers: Object.fromEntries(response.headers),
-            body: Buffer.from(await response.arrayBuffer())
         });
-    });
-
-    return { origin, requests };
-}
+        server.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        origin = `http://127.0.0.1:${server.address().port}`;
+        try {
+            await use({ origin, requests });
+            if (fixtureError) throw fixtureError;
+        } finally {
+            const closed = once(server, 'close');
+            server.close();
+            await closed;
+        }
+    },
+    localFixtureOrigin: async ({ recoveryWorker }, use) => {
+        await use(recoveryWorker?.origin ?? null);
+    }
+});
 
 async function expectUsableHomepage(page, origin) {
     const location = new URL(page.url());
@@ -76,20 +89,20 @@ async function expectUsableHomepage(page, origin) {
     await expect(page.locator('.header-socials a')).toHaveCount(3);
     await expect(page.locator('#home a[href="#watch"]')).toBeVisible();
     await expect(page.locator('#home a[href="#contact"]')).toBeVisible();
-    const stylesheet = await page.request.get('/qr/styles.css');
+    const stylesheet = await page.request.get(`${origin}/qr/styles.css`);
     expect(stylesheet.ok()).toBe(true);
     expect(await stylesheet.text()).toContain('.band-hero');
-    const calendar = await page.request.get(CALENDAR_PATH);
+    const calendar = await page.request.get(`${origin}${CALENDAR_PATH}`);
     expect(calendar.ok()).toBe(true);
     expect(await calendar.text()).toContain('BEGIN:VCALENDAR');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 }
 
-test('a stale nested link recovers to a working phone homepage without retaining private URL text', async ({ page, context, baseURL }) => {
+test('a stale nested link recovers to a working phone homepage without retaining private URL text', async ({ page, recoveryWorker }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(BEFORE_SHOW);
-    const { origin, requests } = await routeThroughWorker(context, baseURL);
-    const response = await page.goto('/past-show/details/?token=fixture-secret#private');
+    const { origin, requests } = recoveryWorker;
+    const response = await page.goto(`${origin}/past-show/details/?token=fixture-secret#private`);
     expect(response.status()).toBe(200);
     const original = response.request().redirectedFrom();
     expect(original).not.toBeNull();
@@ -120,19 +133,19 @@ test('the direct evergreen homepage works without worker interception', async ({
 test.describe('worker recovery without JavaScript', () => {
     test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
 
-    test('a stale nested HTML link reaches usable cover-band content without JavaScript', async ({ page, context, baseURL }) => {
-        const { origin } = await routeThroughWorker(context, baseURL);
-        const response = await page.goto('/past-show/details.html?token=fixture-secret#private');
+    test('a stale nested HTML link reaches usable cover-band content without JavaScript', async ({ page, recoveryWorker }) => {
+        const { origin } = recoveryWorker;
+        const response = await page.goto(`${origin}/past-show/details.html?token=fixture-secret#private`);
         expect(response.status()).toBe(200);
         await expectUsableHomepage(page, origin);
         await expect(page.locator('[data-show-share-action]')).toBeHidden();
     });
 });
 
-test('existing QR aliases still preserve their query and reach the canonical music page', async ({ page, context, baseURL }) => {
-    const { origin } = await routeThroughWorker(context, baseURL);
+test('existing QR aliases still preserve their query and reach the canonical music page', async ({ page, recoveryWorker }) => {
+    const { origin } = recoveryWorker;
     for (const alias of ['/tap', '/nfc/index.html', '/qr/index.html']) {
-        const response = await page.goto(`${alias}?utm_source=fixture`);
+        const response = await page.goto(`${origin}${alias}?utm_source=fixture`);
         expect(response.status()).toBe(200);
         await expect(page).toHaveURL(`${origin}/qr/?utm_source=fixture`);
         await expect(page.locator('#song')).toBeVisible();
@@ -140,10 +153,10 @@ test('existing QR aliases still preserve their query and reach the canonical mus
     }
 });
 
-test('owner, reserved API and missing asset navigation keep their errors instead of recovering to a homepage', async ({ page, context, baseURL }) => {
-    const { origin } = await routeThroughWorker(context, baseURL);
+test('owner, reserved API and missing asset navigation keep their errors instead of recovering to a homepage', async ({ page, recoveryWorker }) => {
+    const { origin } = recoveryWorker;
     for (const target of ['/show-control', '/SHOW-CONTROL/sets', '/api/fixture-missing', '/assets/fixture-missing.css', '/fixture-missing.js']) {
-        const response = await page.goto(target);
+        const response = await page.goto(`${origin}${target}`);
         expect(response.status(), target).toBe(404);
         expect(response.request().redirectedFrom(), target).toBeNull();
         await expect(page).toHaveURL(`${origin}${target}`);
@@ -151,19 +164,22 @@ test('owner, reserved API and missing asset navigation keep their errors instead
     }
 });
 
-test('missing canonical pages cannot create a redirect loop', async ({ page, context, baseURL }) => {
+test.describe('missing Worker assets', () => {
     const canonicalPaths = ['/', '/index.html', '/qr/'];
-    await routeThroughWorker(context, baseURL, canonicalPaths);
-    for (const target of canonicalPaths) {
-        const response = await page.goto(target);
-        expect(response.status(), target).toBe(404);
-        expect(response.request().redirectedFrom(), target).toBeNull();
-    }
+    test.use({ missingWorkerAssets: canonicalPaths });
+
+    test('missing canonical pages cannot create a redirect loop', async ({ page, recoveryWorker: { origin } }) => {
+        for (const target of canonicalPaths) {
+            const response = await page.goto(`${origin}${target}`);
+            expect(response.status(), target).toBe(404);
+            expect(response.request().redirectedFrom(), target).toBeNull();
+        }
+    });
 });
 
-test('posting to a missing nested path cannot become a successful homepage navigation', async ({ page, context, baseURL }) => {
-    const { origin } = await routeThroughWorker(context, baseURL);
-    await page.goto('/');
+test('posting to a missing nested path cannot become a successful homepage navigation', async ({ page, recoveryWorker }) => {
+    const { origin } = recoveryWorker;
+    await page.goto(`${origin}/`);
     const result = await page.evaluate(async () => {
         const response = await fetch('/past-show/details/', {
             method: 'POST',

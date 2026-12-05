@@ -4,6 +4,7 @@ const { test: base, expect } = require('@playwright/test');
 // external response is synthetic; only this test server can receive traffic.
 const test = base.extend({
     serviceWorkers: 'block',
+    localFixtureOrigin: [null, { option: true }],
     // The event-first smoke tests describe the pre-show state, not the runner's
     // wall-clock date. Keep Date deterministic while leaving timers running.
     // Lifecycle tests still exercise explicit upcoming/live/complete times;
@@ -28,10 +29,17 @@ const test = base.extend({
             ]
         });
     },
-    _offlineNetwork: [async ({ context, baseURL }, use) => {
-        const localOrigin = new URL(baseURL).origin;
+    _offlineNetwork: [async ({ context, baseURL, localFixtureOrigin }, use) => {
+        const localOrigins = new Set([new URL(baseURL).origin]);
+        if (localFixtureOrigin) {
+            const fixture = new URL(localFixtureOrigin);
+            if (fixture.protocol !== 'http:' || fixture.hostname !== '127.0.0.1') {
+                throw new Error('The additional fixture must use HTTP loopback.');
+            }
+            localOrigins.add(fixture.origin);
+        }
         const unexpected = [];
-        const isLocal = (value) => new URL(value, baseURL).origin === localOrigin;
+        const isLocal = (value) => localOrigins.has(new URL(value, baseURL).origin);
 
         // APIRequestContext bypasses browser routing. Guard the direct request
         // methods used for local artifact checks as well as browser requests.
