@@ -87,6 +87,7 @@ try {
     fs.copyFileSync(path.join(ROOT, 'scripts/arcade/solo-play-finish.css'), path.join(stage, 'assets/solo-play-finish.css'));
     fs.mkdirSync(path.join(stage, 'assets/table-art'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'scripts/arcade/felt-noise.svg'), path.join(stage, 'assets/table-art/felt-noise.svg'));
+    fs.copyFileSync(path.join(ROOT, 'scripts/arcade/felt-weave.webp'), path.join(stage, 'assets/table-art/felt-weave.webp'));
   }
   for (const file of walk(stage).filter(file => file.endsWith('.html')).map(file => path.relative(stage, file))) {
     let html = fs.readFileSync(path.join(stage, file), 'utf8');
