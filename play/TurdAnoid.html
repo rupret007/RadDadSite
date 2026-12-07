@@ -2121,7 +2121,7 @@ function hideOverlay(el){
   if (el === tPause) window.SuiteDialogFocus?.close(el);
   else syncPlayfieldAvailability();
 }
-function doPause(focusDialog = true){ if(state!=='playing') return; state='paused'; paused=true; window.Suite?.setSoundPaused?.(true); stopAmbient(); showOverlay(tPause, focusDialog); syncPauseButton(); }
+function doPause(focusDialog = true){ if(state!=='playing') return; cancelTouchAim(); state='paused'; paused=true; window.Suite?.setSoundPaused?.(true); stopAmbient(); showOverlay(tPause, focusDialog); syncPauseButton(); }
 function doResume(){
   if(state!=='paused') return;
   state='playing';
