@@ -33,5 +33,6 @@ body.arcade[data-arcade-game="hub"] .arcade-hangout-link { color:#9de5ff; font-w
     max-width: none;
   }
   body.arcade[data-arcade-game="turdanoid"] #stage:not(.layout-wide) .topbtns { right: 10px; }
-  body.arcade[data-arcade-game="turdanoid"] #stage:not(.layout-wide) .hud { right: 170px; }
+  /* Leave room for Sound, Audio, Pause, Fullscreen, and the gap to the HUD. */
+  body.arcade[data-arcade-game="turdanoid"] #stage:not(.layout-wide) .hud { right: 220px; }
 }
