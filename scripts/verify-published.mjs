@@ -112,21 +112,25 @@ export function verifyPicker(html, brand, bandSite) {
     if (!anchors(html).includes(back)) throw new Error('The shared multiplayer picker has the wrong Arcade return link for ' + brand + '.');
 }
 
-export async function verifyHangOut(fetchResource = fetch) {
-    for (const [brand, site] of [['rad-dad', RAD_DAD], ['stalemate', STALEMATE]]) {
+export async function verifyHangOut({ fetchResource = fetch, radDadArcadeBase = RAD_DAD } = {}) {
+    const entries = [
+        { brand: 'rad-dad', arcadeBase: radDadArcadeBase, site: RAD_DAD },
+        { brand: 'stalemate', arcadeBase: STALEMATE, site: STALEMATE }
+    ];
+    for (const { brand, arcadeBase, site } of entries) {
         const picker = HANG_OUT + '/multiplayer/?via=' + brand;
-        const apex = new URL('play/', site);
-        if (!anchors((await get(apex, fetchResource)).toString('utf8')).includes(picker)) {
-            throw new Error(String(apex) + ' is missing its branded multiplayer link.');
+        const arcade = new URL('play/', arcadeBase);
+        if (!anchors((await get(arcade, fetchResource)).toString('utf8')).includes(picker)) {
+            throw new Error(String(arcade) + ' is missing its branded multiplayer link.');
         }
         verifyPicker((await get(picker, fetchResource)).toString('utf8'), brand, site);
     }
 }
 
-async function waitForPublication(manifest, timeout) {
+async function waitForPublication(origins, manifest, timeout) {
     const deadline = timeout ? Date.now() + timeout : Infinity;
     for (;;) {
-        const outcomes = await Promise.allSettled([RAD_DAD, PAGES].map(base => verifyOrigin(base, manifest, fetch, deadline)));
+        const outcomes = await Promise.allSettled(origins.map(base => verifyOrigin(base, manifest, fetch, deadline)));
         const failures = outcomes.filter(outcome => outcome.status === 'rejected').map(outcome => outcome.reason.message);
         if (failures.length === 0) return;
         const remaining = deadline - Date.now();
@@ -141,11 +145,13 @@ async function main() {
     if (process.env.RAD_DAD_EXPECT_SITE_SHA && process.env.RAD_DAD_EXPECT_SITE_SHA !== sha) {
         throw new Error('Publication verification must run from the expected site commit.');
     }
+    const pagesOnly = process.argv.includes('--pages-only');
+    const origins = pagesOnly ? [PAGES] : [RAD_DAD, PAGES];
     const manifest = await buildManifest();
     console.log('Checking ' + manifest.length + ' public files against ' + sha);
-    await waitForPublication(manifest, process.argv.includes('--wait') ? 20 * 60_000 : 0);
-    console.log('Reviewed files match on the band domain and GitHub Pages.');
-    await verifyHangOut();
+    await waitForPublication(origins, manifest, process.argv.includes('--wait') ? 20 * 60_000 : 0);
+    for (const origin of origins) console.log('Reviewed files match at ' + origin);
+    await verifyHangOut({ radDadArcadeBase: pagesOnly ? PAGES : RAD_DAD });
     console.log('Both branded Arcade entrances and all nine multiplayer links passed.');
 }
 

@@ -89,19 +89,19 @@ See [the production runbook](docs/production-deployment.md). GitHub Pages and Ch
 
 ## Verify the public release
 
-The **Verify published Rad Dad** GitHub Actions workflow runs after pushes to
-`main`. It compares the reviewed homepage, Arcade and game pages, and their
-directly linked styles and scripts on the band domain and GitHub Pages. It
-uses the same cache-versioned URLs as visitors, and allows up to 20 minutes
-for the usual server sync. A failure identifies the host and first mismatching
-file. The check also verifies each band's branded link to Hang Out, the nine
-multiplayer game links, and the return link on the shared picker.
+The **Verify Rad Dad Pages and Hang Out** workflow runs after pushes to
+`main`. It compares the reviewed homepage, Arcade, game pages, and directly
+linked styles and scripts with GitHub Pages. It uses the same cache-versioned
+URLs as visitors. It also verifies the Rad Dad Pages Arcade and Stalemate band
+Arcade links to Hang Out, each of the nine game links, and both return links.
 
-Run `node scripts/verify-published.mjs` from the exact reviewed checkout for a
-single check, or add `--wait` to allow for propagation. The matching files
-confirm what visitors receive. On the band domain the comparison accounts
-for Cloudflare's injected scripts and booking-email rewrite. This check does
-not measure media, playability, or the origin server's Git revision.
+GitHub-hosted runners receive HTTP 403 at `raddadband.com`. Run
+`node scripts/verify-published.mjs` from the exact reviewed checkout on the
+NUC to check both Rad Dad origins. Add `--wait` to allow up to 20 minutes
+for the usual server sync. A failure identifies the host and first
+mismatching file. The band-domain comparison accounts for Cloudflare's
+injected scripts and booking-email rewrite. This check covers published
+files and links. Gameplay still uses the separate browser suite.
 
 ## Future show updates
 

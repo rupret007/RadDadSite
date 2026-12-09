@@ -97,8 +97,27 @@ test('checks both live link paths without entering rooms or following redirects'
         fetched.push(target);
         return new Response(bodies.get(target));
     };
-    await verifyHangOut(fetchPublic);
+    await verifyHangOut({ fetchResource: fetchPublic });
     assert.equal(fetched.length, 4);
     bodies.set(stale + 'play/', '<!-- <a href="' + stalePicker + '">Old Multiplayer</a> --><a href="' + radPicker + '">Multiplayer</a>');
-    await assert.rejects(verifyHangOut(fetchPublic), /stalemate\.band\/play\/ is missing its branded multiplayer link/);
+    await assert.rejects(verifyHangOut({ fetchResource: fetchPublic }), /stalemate\.band\/play\/ is missing its branded multiplayer link/);
+});
+
+test('uses the Rad Dad Pages entrance in hosted mode and preserves the band-domain return', async () => {
+    const radPicker = SHARED + '/multiplayer/?via=rad-dad';
+    const stale = 'https://stalemate.band/';
+    const stalePicker = SHARED + '/multiplayer/?via=stalemate';
+    const bodies = new Map([
+        [MIRROR + 'play/', '<a href="' + radPicker + '">Multiplayer</a>'],
+        [radPicker, picker('rad-dad', RAD_DAD)],
+        [stale + 'play/', '<a href="' + stalePicker + '">Multiplayer</a>'],
+        [stalePicker, picker('stalemate', stale)]
+    ]);
+    await verifyHangOut({
+        radDadArcadeBase: MIRROR,
+        fetchResource: async url => {
+            assert.ok(bodies.has(String(url)), String(url));
+            return new Response(bodies.get(String(url)));
+        }
+    });
 });
