@@ -36,7 +36,11 @@ jobs:
         run: node --test tests/docs/published-site.test.mjs
       - name: Check read access to the public Arcade and Hang Out
         if: github.event_name == 'pull_request'
-        run: node --input-type=module -e 'import { verifyHangOut } from "./scripts/verify-published.mjs"; await verifyHangOut()'
+        run: |
+          for url in 'https://raddadband.com/play/'             'https://rupret007.github.io/RadDadSite/play/'             'https://stalemate.band/play/'             'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad'; do
+            curl --silent --show-error --max-time 8 --output /dev/null               --write-out '%{http_code} %{url_effective}\n' "$url"
+          done
+          node --input-type=module -e 'import { verifyHangOut } from "./scripts/verify-published.mjs"; await verifyHangOut()'
       - name: Verify the published Arcade and Hang Out links
         if: github.event_name != 'pull_request'
         env:
