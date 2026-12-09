@@ -577,20 +577,36 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 @media (min-width: 1025px) {
-  /* The desktop title row already has a Hub button. Put music below the
-     cabinet so neither shared control can sit over the paddle. */
+  /* The desktop title row already has a Hub button. */
   html[data-mobile-game="neon-arkanoid"] .suite-back-nav { display: none; }
-  html[data-mobile-game="neon-arkanoid"] body:has(> #suite-music-status) {
+  html[data-mobile-game="neon-arkanoid"] body {
     flex-direction: column;
-    gap: 8px;
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    height: 100dvh;
+    min-height: 480px;
   }
-  html[data-mobile-game="neon-arkanoid"] body > #suite-music-status {
-    position: static;
-    flex: 0 0 auto;
-    width: min(1180px, 96vw);
-    padding-inline: 12px;
-    border-radius: 8px;
+  html[data-mobile-game="neon-arkanoid"] .game-shell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html[data-mobile-game="neon-arkanoid"] .play-area {
+    container-type: size;
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* Use the remaining court height while keeping the 3:2 canvas and its border. */
+  html[data-mobile-game="neon-arkanoid"] .canvas-wrap {
+    width: min(100%, calc(150cqh - 2px));
+    justify-self: center;
+    overflow: visible;
+  }
+  html[data-mobile-game="neon-arkanoid"] #gameCanvas { border-radius: inherit; }
+  html[data-mobile-game="neon-arkanoid"] .sidebar {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
   }
 }
 

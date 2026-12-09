@@ -166,3 +166,19 @@ for (const [viewport, minimumCourtWidth] of [
         }
     });
 }
+
+test('Neon Arkanoid keeps the whole desktop court visible', async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 720 } });
+    try {
+        await page.goto('/play/neon-arkanoid.html');
+        await page.getByRole('button', { name: 'Close Guide', exact: true }).click();
+        await expect(page.locator('.title-row .actions').getByRole('button', { name: 'Hub' })).toBeVisible();
+        await expect(page.locator('.suite-back-nav')).toBeHidden();
+        const court = page.locator('#gameCanvas');
+        await expect(court).toBeInViewport({ ratio: 1 });
+        const field = await court.boundingBox();
+        expect(field.width / field.height).toBeCloseTo(1.5, 2);
+    } finally {
+        await page.close();
+    }
+});
