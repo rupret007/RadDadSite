@@ -4667,7 +4667,8 @@ function wireTurdtrisRuntime() {
   window.__turdtrisAudio = createTurdtrisAudioPlayer({
     getContext: () => rt.ensureAudio(),
     getSoundEnabled: () => rt.soundEnabled(),
-    getMusicEnabled: () => rt.musicEnabled(),
+    // Keep Rad Dad effects-only even when the shared runtime fails to load.
+    getMusicEnabled: () => false,
     getSuiteMuted: () => suiteMuted()
   });
   if (rt.audioArmed()) window.__turdtrisAudio.arm();
