@@ -3424,6 +3424,24 @@ function getGhostRow() {
   return ghostRow;
 }
 
+function drawLandingColumns(piece, ghostRow) {
+  if (ghostRow <= piece.row) return;
+  const { matrix } = piece;
+  context.fillStyle = '#9ce8e51b';
+  for (let col = 0; col < matrix[0].length; col++) {
+    // Trace only the span between the lowest cell of this column and its landing outline.
+    for (let row = matrix.length - 1; row >= 0; row--) {
+      if (!matrix[row][col]) continue;
+      const start = Math.max(0, (piece.row + row - 1) * grid);
+      const end = (ghostRow + row - 2) * grid;
+      if (end > start) {
+        context.fillRect((piece.col + col) * grid + 4, start, grid - 8, end - start);
+      }
+      break;
+    }
+  }
+}
+
 function drawPlayfield() {
   if (!context || !canvas) return;
 
@@ -3462,6 +3480,9 @@ function drawPlayfield() {
     const shakeY = (Math.random() * 2 - 1) * sceneShake;
     context.translate(shakeX, shakeY);
   }
+
+  const ghostRow = tetromino ? getGhostRow() : 0;
+  if (tetromino) drawLandingColumns(tetromino, ghostRow);
 
   // Lock flashes are looked up per cell while drawing the stack
   lockFlashCells.fill(0);
@@ -3537,7 +3558,6 @@ function drawPlayfield() {
   }
 
   if (tetromino) {
-    const ghostRow = getGhostRow();
     if (ghostRow > tetromino.row) {
       const { matrix, col: pieceCol, name } = tetromino;
       for (let row = 0; row < matrix.length; row++) {
@@ -4647,7 +4667,8 @@ function wireTurdtrisRuntime() {
   window.__turdtrisAudio = createTurdtrisAudioPlayer({
     getContext: () => rt.ensureAudio(),
     getSoundEnabled: () => rt.soundEnabled(),
-    getMusicEnabled: () => rt.musicEnabled(),
+    // Keep Rad Dad effects-only even when the shared runtime fails to load.
+    getMusicEnabled: () => false,
     getSuiteMuted: () => suiteMuted()
   });
   if (rt.audioArmed()) window.__turdtrisAudio.arm();

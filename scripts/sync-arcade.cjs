@@ -115,6 +115,8 @@ try {
       // pages. Don't expose a game-specific switch for the disabled playlist.
       html = replaceRequired(html, '          <button class="btn subtle" id="musicToggle" type="button" onclick="toggleMusic()">♫ Music on</button>\n', '', 'Turdtris music control');
       html = replaceRequired(html, 'movement tuning and music.', 'movement tuning and sound effects.', 'Turdtris audio help');
+      html = replaceRequired(html, '    getMusicEnabled: () => rt.musicEnabled(),',
+        '    // Keep Rad Dad effects-only even when the shared runtime fails to load.\n    getMusicEnabled: () => false,', 'Turdtris effects-only fallback');
     }
     if (file === 'index.html') {
       html = html.replaceAll('Stalemate Arcade', 'Rad Dad Arcade')
