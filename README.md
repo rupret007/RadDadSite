@@ -1,13 +1,13 @@
 # Rad Dad band website
 
 Rad Dad is a Dallas–Fort Worth **cover band**, playing pop-punk, punk and alternative favorites.
-This branch is the October 24 design preview for Travis. Keep it off main and the established live site until Jeff requests publication. The September 19 show remains a dated history entry.
+This repository contains the public Rad Dad site at [raddadband.com](https://raddadband.com/). Confirmed past shows appear in the homepage archive.
 
 ## Current public surfaces
 
 - `/`: band introduction and featured live cover, “Do your homework” videos, arcade, covered artists, band members, a Taylor Swift cover recording, dated history, direct booking and social links.
-- `/#hang-out`: an announcement and direct link to the shared Hang Out guest entrance. The staged link uses the standalone demo with `via=rad-dad`. Verify the shared app's Rad Dad return link, guest room invitations and advertised activities on the intended release before publishing.
-- `/play/`: Rad Dad Arcade, with nine games, local records, optional sound effects and a route back to the band. No Stalemate recordings are included.
+- `/#hang-out`: links to the shared Hang Out lobby and to the multiplayer game picker. Both entrances carry `via=rad-dad` so visitors can return to Rad Dad.
+- `/play/`: Rad Dad Arcade, with nine solo games, local records, optional sound effects and a route back to the band. The multiplayer link opens the shared game picker directly.
 - `/qr/`: music-first landing page with accurate cover credits, the same five live-video destinations, follow links and a path back to the main booking section.
 - `/tap/`: permanent printed-QR URL, still redirects to `/qr/`. Never remove or repurpose it.
 - `/nfc/`: legacy compatibility alias for `/qr/`; the current physical items use printed QR codes rather than NFC hardware.

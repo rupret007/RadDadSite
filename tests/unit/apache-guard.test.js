@@ -8,7 +8,9 @@ import { CLIENT_SOURCE_PATHS } from '../../scripts/lib/production-artifact.mjs';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const guard = await readFile(new URL('../../.htaccess', import.meta.url), 'utf8');
 const directives = guard.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-const patterns = directives.map(line => {
+const songbookStart = directives.findIndex(line => line.startsWith('<If '));
+const boundary = songbookStart === -1 ? directives : directives.slice(0, songbookStart);
+const patterns = boundary.map(line => {
     const match = line.match(/^RedirectMatch 404 "\(\?i\)(.+)"$/);
     if (!match) throw new Error(`Unexpected Apache boundary directive: ${line}`);
     return new RegExp(match[1], 'i');
@@ -62,6 +64,14 @@ describe('legacy Apache root mirror source boundary', () => {
 });
 
 describe('unlisted Rad Dad Songbook shortcut', () => {
+    it('temporarily redirects only the plain shortcut paths to the clean Songbook URL', () => {
+        expect(directives.slice(boundary.length)).toEqual([
+            `<If "%{QUERY_STRING} == ''">`,
+            'RedirectMatch 302 "^/songbook/?$" https://rad-dad-songbook.jeffstory007.chatgpt.site/',
+            '</If>'
+        ]);
+    });
+
     it('stays off the other public pages', async () => {
         for (const path of CLIENT_SOURCE_PATHS.filter(path => path.endsWith('.html') && path !== 'songbook/index.html')) {
             const html = await readFile(new URL('../../' + path, import.meta.url), 'utf8');
