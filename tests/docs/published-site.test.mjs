@@ -63,6 +63,7 @@ test('checks the same HTML differently at the Cloudflare domain and on Pages', a
     assert.notEqual(normalizeRadDadHtml(onlyEdge.replace('static.cloudflareinsights.com', 'other.example')), html);
     const manifest = [{ path: 'play/', sha: sha(html), edgeSha: sha(html) }];
     await verifyOrigin(RAD_DAD, manifest, async () => new Response(onlyEdge));
+    await verifyOrigin(RAD_DAD, manifest, async () => new Response('<h1>Fresh release</h1>' + beacon + edgeFooter + '</body>'));
     await assert.rejects(verifyOrigin(MIRROR, manifest, async () => new Response(onlyEdge)), /bytes differ/);
     await assert.rejects(verifyOrigin(RAD_DAD, manifest, async () => Response.redirect('https://other.example')),
         /raddadband\.com\/play\/.*HTTP 302/);

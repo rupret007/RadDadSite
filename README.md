@@ -99,8 +99,9 @@ multiplayer game links, and the return link on the shared picker.
 
 Run `node scripts/verify-published.mjs` from the exact reviewed checkout for a
 single check, or add `--wait` to allow for propagation. The matching files
-confirm what visitors receive. This check does not measure media, playability,
-or the origin server's Git revision.
+confirm what visitors receive. On the band domain the comparison accounts
+for Cloudflare's injected scripts and booking-email rewrite. This check does
+not measure media, playability, or the origin server's Git revision.
 
 ## Future show updates
 

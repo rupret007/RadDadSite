@@ -18,6 +18,9 @@ const DOCUMENTS = [
 ];
 const ROOT = new URL('../', import.meta.url);
 
+const EDGE_BEACON = /<script\b(?=[^>]*\ssrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[a-f\d]+")(?=[^>]*\sdata-cf-beacon=)[^>]*><\/script>(?:\r?\n)?(?=<\/body>)/gi;
+const EDGE_CHALLENGE = /<script>\(function\(\)\{function c\(\)\{[^<\r\n]+__CF\$cv\$params[^<\r\n]+<\/script>(?=<\/body>)/g;
+
 function digest(bytes) {
     return createHash('sha256').update(bytes).digest('hex');
 }
@@ -26,8 +29,10 @@ function digest(bytes) {
 // challenge script. Compare every other byte of the band's authored HTML.
 export function normalizeRadDadHtml(html) {
     return html
-        .replace(/<script\b(?=[^>]*\ssrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[a-f\d]+")(?=[^>]*\sdata-cf-beacon=)[^>]*><\/script>(?:\r?\n)?(?=<\/body>)/gi, '')
-        .replace(/<script>\(function\(\)\{function c\(\)\{[^<\r\n]+__CF\$cv\$params[^<\r\n]+<\/script>(?=<\/body>)/g, '')
+        // The challenge and analytics beacon can arrive in either order.
+        .replace(EDGE_CHALLENGE, '')
+        .replace(EDGE_BEACON, '')
+        .replace(EDGE_CHALLENGE, '')
         .replace(/<script data-cfasync="false" src="\/cdn-cgi\/scripts\/[a-f0-9]+\/cloudflare-static\/email-decode\.min\.js"><\/script>/g, '')
         .replace(/(<a class="button button--primary" data-analytics-action="booking-email-click" href=")(?:mailto:[^"]+|\/cdn-cgi\/l\/email-protection#[a-f0-9]+)"/g, '$1[booking email]"')
         .replace(/<span class="contact-email">(?:[^<]*|<a href="\/cdn-cgi\/l\/email-protection" class="__cf_email__" data-cfemail="[a-f0-9]+">\[email&#160;protected\]<\/a>)<\/span>/g, '<span class="contact-email">[booking email]</span>');
