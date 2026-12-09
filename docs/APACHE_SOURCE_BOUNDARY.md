@@ -29,11 +29,16 @@ No server, DNS, virtual-host or system-Apache configuration is changed by this
 repository patch. The three boundary directives are intentionally not hidden
 behind a fail-open module check.
 
-The unlisted `/songbook` shortcut uses the same static page pattern as
-`/tap` and `/nfc`. The host opens `/songbook/` and its `index.html`
-forwards browsers to the Songbook. The page is included in both the root
-mirror and the clean client artifact. Roll back the shortcut by reverting
-the static page and inventory changes through the main branch sync.
+On the Apache mirror, requests for `/songbook` or `/songbook/` with an
+empty query return a temporary HTTP 302 to the hosted Songbook. Requests with
+a query use the static shortcut page, which opens the clean Songbook URL. The
+static page is also included in the clean client artifact and GitHub Pages.
+The shortcut stays out of public site navigation.
+
+After publishing, check the status and location for both plain paths on
+`raddadband.com`, then open the Songbook in a signed-out browser. Check the
+static fallback on GitHub Pages as well. Revert the redirect directive through
+the main branch sync to return the Apache mirror to the static shortcut.
 
 This file is for the existing root mirror. The explicit `dist/client` inventory
 continues to exclude `.htaccess` and source/build files; clean-artifact hosting
