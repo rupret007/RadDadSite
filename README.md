@@ -87,6 +87,22 @@ The documented legacy public-domain server has not yet been verified as clean-ar
 
 See [the production runbook](docs/production-deployment.md). GitHub Pages and ChatGPT Sites are independent deployment paths; updating repository source alone is not proof that either has published.
 
+## Verify the public release
+
+The **Verify Rad Dad Pages and Hang Out** workflow runs after pushes to
+`main`. It compares the reviewed homepage, Arcade, game pages, and directly
+linked styles and scripts with GitHub Pages. It uses the same cache-versioned
+URLs as visitors. It also verifies the Rad Dad Pages Arcade and Stalemate band
+Arcade links to Hang Out, each of the nine game links, and both return links.
+
+GitHub-hosted runners receive HTTP 403 at `raddadband.com`. Run
+`node scripts/verify-published.mjs` from the exact reviewed checkout on the
+NUC to check both Rad Dad origins. Add `--wait` to allow up to 20 minutes
+for the usual server sync. A failure identifies the host and first
+mismatching file. The band-domain comparison accounts for Cloudflare's
+injected scripts and booking-email rewrite. This check covers published
+files and links. Gameplay still uses the separate browser suite.
+
 ## Future show updates
 
 Keep the band hero and social previews evergreen. Add only confirmed dates under Upcoming shows, with real venues and dates. When a date passes, move it to Past shows and remove its calendar/directions calls to action from active surfaces. Update the QR show status at the same time. Do not restore the hard-coded September controller to today's pages.

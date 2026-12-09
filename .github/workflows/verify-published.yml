@@ -1,0 +1,45 @@
+name: Verify Rad Dad Pages and Hang Out
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/verify-published.yml
+      - scripts/verify-published.mjs
+      - tests/docs/published-site.test.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-rad-dad-published-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - name: Check out the exact workflow commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Check the publication verifier
+        run: node --test tests/docs/published-site.test.mjs
+      - name: Check public Arcade and Hang Out links
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module -e 'import { verifyHangOut } from "./scripts/verify-published.mjs"; await verifyHangOut({ radDadArcadeBase: "https://rupret007.github.io/RadDadSite/" })'
+      - name: Verify GitHub Pages and the shared Hang Out picker
+        if: github.event_name != 'pull_request'
+        env:
+          RAD_DAD_EXPECT_SITE_SHA: ${{ github.sha }}
+        run: node scripts/verify-published.mjs --pages-only --wait
