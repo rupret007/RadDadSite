@@ -1,0 +1,40 @@
+name: Check public release access
+
+on:
+  push:
+    branches: [codex/rad-dad-hosted-route-20261209]
+    paths: [.github/workflows/hosted-release-access.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  access:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Inspect the public HTTP response
+        shell: bash
+        run: |
+          for url in https://raddadband.com/ https://raddadband.com/play/ https://rupret007.github.io/RadDadSite/play/; do
+            status="$(curl --silent --show-error --max-time 8 --user-agent 'RadDadSite published-site verifier' \
+              --dump-header "$RUNNER_TEMP/public-headers" --output "$RUNNER_TEMP/public-response" --write-out '%{http_code}' "$url")"
+            printf '%s %s\n' "$status" "$url"
+            grep -Ei '^(server|cf-ray|cf-mitigated|cf-cache-status|content-type):' "$RUNNER_TEMP/public-headers" || true
+            if [ "$status" != 200 ]; then
+              if grep -iqE 'cloudflare|Cloudflare Ray ID' "$RUNNER_TEMP/public-response"; then echo 'Cloudflare marker in error response'; fi
+              if grep -iqE '<title>[^<]*403|<h1>Forbidden' "$RUNNER_TEMP/public-response"; then echo 'Forbidden error page'; fi
+            fi
+          done
+      - name: Check the reviewed bytes and links directly
+        run: node scripts/verify-published.mjs
