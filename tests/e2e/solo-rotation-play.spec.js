@@ -335,8 +335,20 @@ for (const viewport of [{ width: 390, height: 670 }, { width: 480, height: 320 }
     });
 }
 
-test('Crap Eights phone hand pages use full-size touch controls', async ({ page }) => {
+async function openEightsHand(page, seed) {
     await page.setViewportSize({ width: 320, height: 568 });
+    // The first playable card determines the opening page. Exercise both
+    // possible pages with repeatable deals through the game's own shuffle.
+    await page.addInitScript(initial => {
+        const random = crypto.getRandomValues.bind(crypto);
+        let seed = initial;
+        crypto.getRandomValues = values => {
+            if (!(values instanceof Uint32Array) || values.length !== 1) return random(values);
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            values[0] = seed;
+            return values;
+        };
+    }, seed);
     await page.goto('/play/crapeights.html');
     const start = page.getByRole('button', { name: 'Quick Start', exact: true });
     if (await start.isVisible()) await start.click();
@@ -344,6 +356,13 @@ test('Crap Eights phone hand pages use full-size touch controls', async ({ page 
     const previous = pager.getByRole('button', { name: 'Previous cards' });
     const next = pager.getByRole('button', { name: 'Next cards' });
     await expect(pager).toBeVisible();
+    const playable = page.locator('#playerHand button.playable').first();
+    await expect(playable).toBeVisible();
+    return { previous, next, playable };
+}
+
+test('Crap Eights phone hand pages use full-size touch controls', async ({ page }) => {
+    const { previous, next } = await openEightsHand(page, 0x45494748);
     for (const button of [previous, next]) {
         const box = await button.boundingBox();
         expect(box.width).toBeGreaterThanOrEqual(44);
@@ -357,6 +376,20 @@ test('Crap Eights phone hand pages use full-size touch controls', async ({ page 
     await expect(first).not.toHaveAttribute('aria-label', firstName);
     await previous.click();
     await expect(first).toHaveAttribute('aria-label', firstName);
+});
+
+test('Crap Eights reveals the seventh card when it is the only opening play', async ({ page }) => {
+    const { previous, next, playable } = await openEightsHand(page, 0x45494770);
+    await expect(page.locator('#playerHand button.playable')).toHaveCount(1);
+    await expect(page.locator('#playerHand button').nth(6)).toHaveClass(/\bplayable\b/);
+    await expect(previous).toBeEnabled();
+    await expect(next).toBeDisabled();
+    await previous.tap();
+    await expect(previous).toBeDisabled();
+    await expect(playable).toBeHidden();
+    await next.tap();
+    await expect(playable).toBeVisible();
+    await expect(next).toBeDisabled();
 });
 
 test('Crap Eights keeps its hand inside a compact landscape viewport', async ({ page }) => {
