@@ -142,6 +142,10 @@ try {
   }
   for (const file of walk(stage).filter(file => file.endsWith('.html')).map(file => path.relative(stage, file))) {
     let html = fs.readFileSync(path.join(stage, file), 'utf8');
+    // Leave a little more than 44px for the touch target during dialog entry.
+    if (file === 'crapeights.html') {
+        html = html.replace(/(\.ce-dialog-arcade\s*\{[^}]*?min-height:\s*)44px/, (_, rule) => rule + '48px');
+    }
     // Keep the unpromoted legacy game on its existing audio path.
     if (STUDIO_PAGES.has(file)) {
       html = html.replace(/<html\b/i, '<html data-arcade-audio="studio"');
@@ -202,6 +206,7 @@ try {
         html = html.replace("injectSkipLink(document, 'hub-games')", "injectSkipLink(document, 'hub-multiplayer', 'Skip to play options')");
         const hubStyles = fs.readFileSync(path.join(ROOT, 'scripts/arcade/arcade-hub.css'), 'utf8').replace(/\r\n/g, '\n');
         fs.writeFileSync(path.join(stage, 'assets/arcade-hub.css'), hubStyles);
+        fs.copyFileSync(path.join(ROOT, 'scripts/arcade/arcade-previews.webp'), path.join(stage, 'assets/arcade-previews.webp'));
         html = html.replace(hubActions, '');
         const games = /    (<div class="arcade-grid-heading">[^\n]*<\/div>)[\n ]+(<section\b[^>]*\bid="hub-games"[^>]*>)/;
         if (games.test(html)) {

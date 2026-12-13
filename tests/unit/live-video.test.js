@@ -174,8 +174,16 @@ describe('shared inline live-video player', () => {
         const card = document.querySelector('.video-grid [data-inline-video]');
         card.dispatchEvent(new window.MouseEvent('click', { bubbles: true, button: 0, cancelable: true }));
         const frame = dialog.querySelector('[data-video-frame]');
+        const cleared = [];
+        const remove = frame.removeAttribute.bind(frame);
+        vi.spyOn(frame, 'removeAttribute').mockImplementation(name => {
+            if (name === 'src') cleared.push({ attached: frame.isConnected });
+            remove(name);
+        });
         dialog.querySelector('[data-video-close]').click();
 
+        expect(cleared).toEqual([{ attached: false }]);
+        expect(dialog.querySelector('[data-video-frame]')).toBe(frame);
         expect(dialog.close).toHaveBeenCalledOnce();
         expect(frame.hasAttribute('src')).toBe(false);
         expect(document.activeElement).toBe(card);

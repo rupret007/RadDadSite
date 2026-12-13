@@ -460,6 +460,7 @@ CURRENT_PRODUCTION_FILES = {
     "play/TurdAnoid.html",
     "play/VENDORED.txt",
     "play/assets/arcade-hub.css",
+    "play/assets/arcade-previews.webp",
     "play/assets/arcade.css",
     "play/assets/chess/Chessground-LICENSE.txt",
     "play/assets/chess/GPL-3.0.txt",

@@ -1,7 +1,8 @@
 // @vitest-environment node
 
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -19,8 +20,8 @@ async function fixture() {
         'scripts/lib/production-artifact.mjs', 'scripts/lib/site-analytics.mjs',
         'scripts/arcade/client-paths.json', 'worker/index.js']) {
         const destination = join(projectRoot, path);
-        await mkdir(dirname(destination), { recursive: true });
-        await cp(join(repoRoot, path), destination);
+        mkdirSync(dirname(destination), { recursive: true });
+        copyFileSync(join(repoRoot, path), destination);
     }
     return { root, projectRoot };
 }
@@ -34,16 +35,15 @@ function build(projectRoot, args = [], cwd = projectRoot) {
     });
 }
 
-async function snapshot(root) {
+function snapshot(root) {
     const entries = {};
-    for (const name of (await readdir(root)).sort()) {
-        const path = join(root, name);
-        try {
-            entries[name] = await snapshot(path);
-        } catch (error) {
-            if (error.code !== 'ENOTDIR') throw error;
-            entries[name] = (await readFile(path)).toString('base64');
-        }
+    // Compare every byte without making the OS fail a readdir for each file.
+    const children = readdirSync(root, { withFileTypes: true });
+    for (const child of children) {
+        const path = join(root, child.name);
+        if (child.isDirectory()) entries[child.name] = snapshot(path);
+        else if (child.isFile()) entries[child.name] = readFileSync(path).toString('base64');
+        else throw new Error('Unexpected entry in build snapshot: ' + path);
     }
     return entries;
 }
@@ -60,13 +60,13 @@ describe('build output isolation', () => {
         expect(await readFile(join(dist, 'server/index.js'), 'utf8'))
             .toBe(await readFile(join(projectRoot, 'worker/index.js'), 'utf8'));
         await writeFile(join(dist, 'user-sentinel.txt'), 'keep this build\n');
-        const before = await snapshot(dist);
+        const before = snapshot(dist);
         const outputRoot = join(root, 'temporary output');
         const args = ['--output-dir', outputRoot];
         if (clientOnly) args.push('--client-only');
 
         expect(build(projectRoot, args)).toContain(outputRoot);
-        expect(await snapshot(dist)).toEqual(before);
+        expect(snapshot(dist)).toEqual(before);
         await expect(verifyProductionArtifact({ artifactRoot: join(outputRoot, 'client'), expectedSha: commitSha }))
             .resolves.toBeDefined();
         expect((await readdir(outputRoot)).sort()).toEqual(clientOnly ? ['client'] : ['client', 'server']);
@@ -78,9 +78,9 @@ describe('build output isolation', () => {
 
     it('resolves relative output against the working directory and leaves a clean checkout unchanged', async () => {
         const { root, projectRoot } = await fixture();
-        const before = await snapshot(projectRoot);
+        const before = snapshot(projectRoot);
         build(projectRoot, ['--client-only', '--output-dir', 'temporary output'], root);
-        expect(await snapshot(projectRoot)).toEqual(before);
+        expect(snapshot(projectRoot)).toEqual(before);
         await expect(verifyProductionArtifact({ artifactRoot: join(root, 'temporary output/client'), expectedSha: commitSha }))
             .resolves.toBeDefined();
     });

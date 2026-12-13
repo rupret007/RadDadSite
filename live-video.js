@@ -66,6 +66,8 @@
         const frame = liveVideoFrameTemplate.cloneNode(false);
         if (frame.sandbox?.supports?.('allow-presentation')) frame.sandbox.add('allow-presentation');
         frame.removeAttribute('src');
+        // The visitor has explicitly chosen Play or Retry.
+        frame.setAttribute('loading', 'eager');
         frame.title = `Watch Rad Dad perform ${video.title}`;
         let returnRetryFocus = false;
         const cancelFocusReturn = () => { returnRetryFocus = false; };
@@ -109,15 +111,23 @@
         // A fresh element keeps a late load/error from an old navigation from
         // settling this attempt. A frame load is not proof of playable media.
         frame.src = video.embedUrl;
-        previousFrame.removeAttribute('src');
         previousFrame.replaceWith(frame);
+        previousFrame.removeAttribute('src');
     }
 
     function resetLiveVideo() {
         backdropPress = false;
         retireOpeningAttempt();
         selectedVideo = null;
-        liveVideoFrame?.removeAttribute('src');
+        // Unload the player before clearing its URL. Removing src on an
+        // attached cross-origin frame starts a second navigation on close.
+        // Reuse the inert element for history restoration and the next play.
+        if (liveVideoFrame?.hasAttribute('src')) {
+            const slot = document.createComment('video');
+            liveVideoFrame.replaceWith(slot);
+            liveVideoFrame.removeAttribute('src');
+            slot.replaceWith(liveVideoFrame);
+        }
         if (liveVideoStatus) liveVideoStatus.textContent = '';
         if (liveVideoRetry) liveVideoRetry.disabled = true;
         document.documentElement.classList.remove('has-video-dialog');

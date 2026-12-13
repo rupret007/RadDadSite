@@ -2,6 +2,108 @@
 (function () {
     'use strict';
     let initialized = false;
+
+    // Use the band's calendar day, including weekends when the clocks change.
+    // No visit history, auto-play or third-party request is needed to pick a song.
+    function installDailyPick(titles) {
+        // No extra link in the reading order until it has a title and a destination.
+        const slot = document.querySelector('[data-pick-template]');
+        const pick = slot?.content?.querySelector('[data-daily-pick]')?.cloneNode(true);
+        if (!pick) return;
+        const choices = [...titles].filter(([id]) => document.getElementById(id)?.matches('.video-card'));
+        if (choices.length < 2) return;
+        let dates;
+        try {
+            dates = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric'
+            });
+        } catch { return; }
+        function choose() {
+            if (document.hidden || document.activeElement === pick) return;
+            const fields = Object.fromEntries(dates.formatToParts(new Date()).map(part => [part.type, part.value]));
+            const day = Date.UTC(+fields.year, fields.month - 1, +fields.day) / 86400000;
+            const [id, title] = choices[((day % choices.length) + choices.length) % choices.length];
+            if (pick.hash === '#' + id) return;
+            pick.href = '#' + id;
+            pick.querySelector('strong').textContent = title;
+            if (slot.isConnected) slot.replaceWith(pick);
+        }
+        choose();
+        window.addEventListener('pageshow', choose);
+        document.addEventListener('visibilitychange', choose);
+    }
+
+    // Share only known, public song anchors. Invitation links, searches and
+    // the visitor's current fragment never belong in the payload.
+    function installSongLinks(root) {
+        const titles = new Map([
+            ['our-song', 'The Story Of Us'], ['the-middle', 'The Middle'],
+            ['all-the-small-things', 'All the Small Things'], ['she', 'She']
+        ]);
+        installDailyPick(titles);
+        for (const slot of document.querySelectorAll('[data-song-link]')) {
+            const dialog = slot.closest('dialog');
+            const clips = new Map([['iMrxzCQ7lVs', 'the-middle'], ['9Re_0wjIbfQ', 'all-the-small-things'], ['GCy4nHIqV5k', 'she']]);
+            const current = () => {
+                if (!dialog) return slot.dataset.songLink;
+                const link = dialog.querySelector('[data-video-youtube]');
+                return link && clips.get(new URL(link.href).searchParams.get('v'));
+            };
+            const label = dialog ? 'this live performance' : titles.get(current());
+            const button = document.createElement('button');
+            const status = document.createElement('span');
+            const manual = document.createElement('input');
+            const native = typeof navigator.share === 'function';
+            let revision = 0;
+            button.type = 'button';
+            button.textContent = native ? 'Share' : 'Copy link';
+            button.setAttribute('aria-label', button.textContent + (native ? ' ' : ' to ') + label);
+            status.setAttribute('aria-live', 'polite');
+            manual.readOnly = true;
+            manual.setAttribute('aria-label', 'Link to ' + label);
+            manual.addEventListener('focus', () => manual.select());
+            const reset = () => {
+                revision++;
+                button.removeAttribute('aria-disabled');
+                status.textContent = '';
+                manual.hidden = true;
+                manual.value = '';
+            };
+            reset();
+            slot.append(button, status, manual);
+            window.addEventListener('pagehide', reset);
+            dialog?.addEventListener('close', reset);
+            button.addEventListener('click', async () => {
+                if (button.getAttribute('aria-disabled') === 'true') return;
+                const id = current();
+                if (!titles.has(id) || !document.getElementById(id)) return;
+                const url = root + '#' + id;
+                reset();
+                const token = revision;
+                const focus = document.activeElement;
+                button.setAttribute('aria-disabled', 'true');
+                try {
+                    if (native) await navigator.share({ title: titles.get(id) + ' · Rad Dad', url });
+                    else {
+                        await navigator.clipboard.writeText(url);
+                        if (revision === token) status.textContent = 'Link copied.';
+                    }
+                } catch (error) {
+                    if (token !== revision || (native && error?.name === 'AbortError')) return;
+                    status.textContent = 'Select and copy the link.';
+                    manual.value = url;
+                    manual.hidden = false;
+                    if (document.activeElement === focus) {
+                        manual.focus();
+                        manual.select();
+                    }
+                } finally {
+                    if (revision === token) button.removeAttribute('aria-disabled');
+                }
+            });
+        }
+    }
+
     function start() {
         if (initialized) return;
         initialized = true;
@@ -26,8 +128,14 @@
 
         const header = document.querySelector('.site-header');
         function measureHeader() {
-            const height = header?.getBoundingClientRect().height;
-            if (height > 0) document.documentElement.style.setProperty('--header-height', `${Math.ceil(height)}px`);
+            if (!header) return;
+            // A header that scrolls away must not reserve space above a song or a booking link.
+            const sticky = window.getComputedStyle(header).position === 'sticky';
+            const height = sticky ? Math.ceil(header.getBoundingClientRect().height) : 0;
+            const style = document.documentElement.style;
+            if (style.getPropertyValue('--header-height') !== height + 'px') {
+                style.setProperty('--header-height', height + 'px');
+            }
         }
         if (header && 'ResizeObserver' in window) new ResizeObserver(measureHeader).observe(header);
         window.addEventListener('resize', measureHeader, { passive: true });
@@ -135,6 +243,7 @@
             const input = document.getElementById('band-share-url');
             if (input) input.value = bandUrl;
         }
+        if (!preview) installSongLinks(bandUrl);
         let busy = false;
         let generation = 0;
         share.hidden = false;
