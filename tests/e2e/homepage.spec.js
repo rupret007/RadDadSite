@@ -72,9 +72,16 @@ test('hero lede keeps a space after alternative on a 390x844 phone', async ({ pa
 test('homepage activity and Hang Out shortcuts remain usable at twice the text size', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Apply the preference before layout. Some WebKit builds kept a computed
+    // 16px root even after accepting an inline 200% declaration.
+    await page.route(url => url.pathname === '/styles.css', async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: (await response.text()) + '\nhtml { font-size: 200% !important; }' });
+    });
     await page.goto('/');
-    await page.locator('html').evaluate(root => { root.style.fontSize = '200%'; });
+    await expect(page.locator('html')).toHaveCSS('font-size', '32px');
     await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
     const brand = page.getByRole('link', { name: 'Rad Dad home', exact: true });
     await expect(brand).toBeVisible();
     const clearance = await brand.evaluate(element => {
@@ -312,6 +319,31 @@ for (const [width, height] of [[320, 568], [361, 667], [375, 667], [390, 844]]) 
     expect(solo.x + solo.width).toBeLessThanOrEqual(hangOut.x);
 });
 
+test('music and booking shortcuts stay tappable and the logo clears the performance credit', async ({ page }) => {
+    await page.goto('/');
+    const cover = page.getByRole('link', { name: 'Hear our cover of The Story Of Us', exact: true });
+    const book = page.locator('#home').getByRole('link', { name: 'Book the band', exact: true });
+    for (const width of [1440, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate(() => document.fonts.ready);
+        for (const link of [cover, book]) {
+            const rect = await link.boundingBox();
+            expect(rect.height).toBeGreaterThanOrEqual(44);
+            expect(rect.width).toBeGreaterThanOrEqual(44);
+            expect(rect.x).toBeGreaterThanOrEqual(0);
+            expect(rect.x + rect.width).toBeLessThanOrEqual(width + 1);
+        }
+        const badge = await page.locator('.hero-logo').boundingBox();
+        const credit = await page.locator('.hero-performance__caption > span').first().boundingBox();
+        expect(badge.y, 'credit above logo at ' + width).toBeGreaterThanOrEqual(credit.y + credit.height);
+    }
+    await cover.press('Enter');
+    await expect(page.locator('#our-song')).toBeFocused();
+    await expect(page.locator('#our-song')).toBeInViewport();
+    await expect(page.locator('#our-song iframe')).toHaveCount(0);
+    await expect(page.locator('[data-load-preview]')).toBeVisible();
+});
+
 test('keyboard navigation focuses the main content and names the Videos destination', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading').first()).toHaveAttribute('id', 'band-title');
@@ -433,5 +465,87 @@ test.describe('mobile artwork', () => {
             )).toBe('/assets/the-middle-jimmy-eat-world-thumbnail-768.webp');
             await expect(thumbnail.locator('xpath=ancestor::a[1]')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=iMrxzCQ7lVs');
         });
+    }
+});
+
+test('song links always point to the selected cover, never the current private URL', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.sent = [];
+        Object.defineProperty(navigator, 'share', { value: async data => window.sent.push(data) });
+    });
+    await page.route('https://www.youtube-nocookie.com/**', route =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Local player</title>' }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?from=discard#contact');
+    await page.getByRole('button', { name: 'Share The Story Of Us', exact: true }).click();
+    const dialog = page.locator('#live-video-dialog');
+    for (const [card, id] of [['.hero-performance', 'the-middle'], ['#she', 'she'],
+        ['#all-the-small-things', 'all-the-small-things']]) {
+        await page.locator(card).click();
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator('[data-video-frame]')).toHaveAttribute('loading', 'eager');
+        const button = dialog.getByRole('button', { name: 'Share this live performance' });
+        expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await button.press('Enter');
+        await expect.poll(() => page.evaluate(() => window.sent.at(-1)?.url)).toBe('https://raddadband.com/#' + id);
+        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(dialog).not.toBeVisible();
+        await expect(page.locator(card)).toBeFocused();
+    }
+    expect(await page.evaluate(() => window.sent)).toEqual([
+        { title: 'The Story Of Us · Rad Dad', url: 'https://raddadband.com/#our-song' },
+        { title: 'The Middle · Rad Dad', url: 'https://raddadband.com/#the-middle' },
+        { title: 'She · Rad Dad', url: 'https://raddadband.com/#she' },
+        { title: 'All the Small Things · Rad Dad', url: 'https://raddadband.com/#all-the-small-things' }
+    ]);
+    await page.goto('/#she');
+    await expect(page.locator('#she:target')).toBeInViewport();
+    await expect(dialog).not.toBeVisible();
+});
+
+test('song links support manual selection if clipboard access is denied', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined });
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw Error('denied'); } } });
+    });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/?ignore=private#our-song');
+    await page.getByRole('button', { name: 'Copy link to The Story Of Us' }).press('Enter');
+    const field = page.getByRole('textbox', { name: 'Link to The Story Of Us' });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('https://raddadband.com/#our-song');
+    expect(await field.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('daily music stays on Chicago time through the evening and rolls at midnight', async ({ page }) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const choices = { '#the-middle':'The Middle', '#all-the-small-things':'All the Small Things', '#she':'She' };
+    const pick = page.locator('[data-daily-pick]');
+    const inspect = async instant => {
+        await page.clock.setFixedTime(new Date(instant));
+        await page.goto('/');
+        await expect(pick).toBeVisible();
+        const anchor = await pick.getAttribute('href');
+        expect(Object.keys(choices)).toContain(anchor);
+        await expect(pick.locator('strong')).toHaveText(choices[anchor]);
+        const size = await pick.boundingBox();
+        expect(Math.min(size.height, size.width)).toBeGreaterThanOrEqual(44);
+        expect(size.x).toBeGreaterThanOrEqual(0);
+        expect(size.x + size.width).toBeLessThanOrEqual(390);
+        expect(await page.evaluate(() => [...document.querySelectorAll('audio,video')].every(item => item.paused))).toBe(true);
+        return anchor;
+    };
+    for (const [day, tomorrow, offset] of [['2026-12-13','2026-12-14','-06:00'], ['2027-06-04','2027-06-05','-05:00']]) {
+        const noon = await inspect(day + 'T12:00:00' + offset);
+        expect(await inspect(day + 'T19:00:00' + offset)).toBe(noon);
+        expect(await inspect(day + 'T23:59:59' + offset)).toBe(noon);
+        const next = await inspect(tomorrow + 'T00:00:00' + offset);
+        expect(next).not.toBe(noon);
+        await pick.click();
+        await expect.poll(() => new URL(page.url()).hash).toBe(next);
+        await expect(page.locator(next)).toBeInViewport();
     }
 });

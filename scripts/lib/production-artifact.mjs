@@ -228,6 +228,17 @@ function prohibitedReason(path) {
     return null;
 }
 
+// Limit parallel file reads and let all writes settle before cleanup on error.
+// Manifest order stays deterministic and verification re-reads every file.
+async function inBatches(paths, visit) {
+    for (let index = 0; index < paths.length; index += 8) {
+        const batch = paths.slice(index, index + 8);
+        const results = await Promise.allSettled(batch.map((path, offset) => visit(path, index + offset)));
+        const failed = results.find(result => result.status === 'rejected');
+        if (failed) throw failed.reason;
+    }
+}
+
 async function hashFile(path) {
     const contents = await readFile(path);
     return createHash('sha256').update(contents).digest('hex');
@@ -484,7 +495,7 @@ function parseChecksumFile(contents) {
 }
 
 export async function copyProductionClient({ projectRoot, clientRoot }) {
-    for (const relativePath of CLIENT_SOURCE_PATHS) {
+    await inBatches(CLIENT_SOURCE_PATHS, async relativePath => {
         const sourcePath = resolve(projectRoot, relativePath);
         const destinationPath = resolve(clientRoot, relativePath);
         const sourceDetails = await lstat(sourcePath);
@@ -495,7 +506,7 @@ export async function copyProductionClient({ projectRoot, clientRoot }) {
 
         await mkdir(dirname(destinationPath), { recursive: true });
         await copyFile(sourcePath, destinationPath);
-    }
+    });
 }
 
 export async function finalizeProductionArtifact({
@@ -516,7 +527,7 @@ export async function finalizeProductionArtifact({
 
     const files = [];
 
-    for (const path of PAYLOAD_PATHS) {
+    await inBatches(PAYLOAD_PATHS, async (path, index) => {
         const absolutePath = resolve(artifactRoot, path);
         const details = await stat(absolutePath);
 
@@ -524,12 +535,12 @@ export async function finalizeProductionArtifact({
             throw new Error(`Expected production payload file is missing: ${path}`);
         }
 
-        files.push({
+        files[index] = {
             path,
             bytes: details.size,
             sha256: await hashFile(absolutePath)
-        });
-    }
+        };
+    });
 
     const manifest = {
         schemaVersion: 1,
@@ -545,12 +556,11 @@ export async function finalizeProductionArtifact({
         'utf8'
     );
 
-    const checksumPaths = [...PAYLOAD_PATHS, MANIFEST_FILENAME].sort();
-    const checksumLines = [];
-
-    for (const path of checksumPaths) {
-        checksumLines.push(`${await hashFile(resolve(artifactRoot, path))}  ${path}`);
-    }
+    // Both indexes describe the same snapshot. The independent verifier below
+    // still hashes the files on disk against each index before publication.
+    const checksums = new Map(files.map(file => [file.path, file.sha256]));
+    checksums.set(MANIFEST_FILENAME, await hashFile(resolve(artifactRoot, MANIFEST_FILENAME)));
+    const checksumLines = [...checksums.keys()].sort().map(path => checksums.get(path) + '  ' + path);
 
     await writeFile(
         resolve(artifactRoot, CHECKSUM_FILENAME),
@@ -590,8 +600,7 @@ export async function verifyProductionArtifact({
         throw new Error(`${MANIFEST_FILENAME} does not describe every payload file.`);
     }
 
-    for (let index = 0; index < PAYLOAD_PATHS.length; index += 1) {
-        const expectedPath = PAYLOAD_PATHS[index];
+    await inBatches(PAYLOAD_PATHS, async (expectedPath, index) => {
         const entry = manifest.files[index];
 
         if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -621,7 +630,7 @@ export async function verifyProductionArtifact({
         if (details.size !== entry.bytes || actualChecksum !== entry.sha256) {
             throw new Error(`${MANIFEST_FILENAME} verification failed for ${entry.path}.`);
         }
-    }
+    });
 
     const checksumEntries = parseChecksumFile(
         await readFile(resolve(artifactRoot, CHECKSUM_FILENAME), 'utf8')
@@ -635,13 +644,13 @@ export async function verifyProductionArtifact({
         throw new Error(`${CHECKSUM_FILENAME} must list every artifact file except itself exactly once.`);
     }
 
-    for (const path of expectedChecksumPaths) {
+    await inBatches(expectedChecksumPaths, async path => {
         const actualChecksum = await hashFile(resolve(artifactRoot, path));
 
         if (checksumEntries.get(path) !== actualChecksum) {
             throw new Error(`${CHECKSUM_FILENAME} verification failed for ${path}.`);
         }
-    }
+    });
 
     return {
         ...identity,
