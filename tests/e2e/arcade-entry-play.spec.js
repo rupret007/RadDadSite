@@ -205,8 +205,8 @@ test.describe('Arcade navigation with JavaScript disabled', () => {
         await page.route(url => url.origin === origin && url.pathname.startsWith(project + '/play/'), async route => {
             const source = new URL(route.request().url());
             source.pathname = source.pathname.slice(project.length);
-            const response = await route.fetch({ url: source.href, maxRedirects: 0 });
-            await route.fulfill({ response });
+            // Let the browser own cancellation of assets when the next game opens.
+            await route.continue({ url: source.href });
         });
         for (const prefix of ['', project]) {
             for (const game of ['TurdAnoid.html', 'turdtris.html', 'turdjack.html', 'crapeights.html', 'turdrummy.html', 'turdspades.html', 'turdomania.html', 'chess.html', 'turdrush.html']) {
