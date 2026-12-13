@@ -5,6 +5,9 @@
     function start() {
         if (initialized) return;
         initialized = true;
+        const fonts = document.querySelector('[data-optional-fonts]');
+        if (fonts?.sheet) fonts.media = 'all';
+        else fonts?.addEventListener('load', () => { fonts.media = 'all'; }, { once: true });
         const logo = document.getElementById('logo');
         function showLogoFallback() {
             logo.hidden = true;

@@ -64,6 +64,18 @@ test('homework, hero video and arcade art work from the homepage', async ({ page
     await expect(dialog.locator('[data-video-frame]')).not.toHaveAttribute('src');
     await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'Videos' }).click();
     await expect(page.getByRole('heading', { name: 'Do your homework.' })).toBeInViewport();
+    const previews = page.locator('.arcade-pick');
+    await expect(previews).toHaveCount(4);
+    for (const [href, name, description] of [
+        ['play/TurdAnoid.html', 'Turdanoid', 'Bricks, bosses & a bouncing ball.'],
+        ['play/turdtris.html', 'Turdtris', 'Stack blocks. Clear lines. Keep going.'],
+        ['play/turdomania.html', 'Turdomania', 'Match tiles. Clear the board.'],
+        ['play/chess.html', 'Royal Flush Chess', 'Play the computer or 2 players on one device.'],
+    ]) {
+        const link = page.locator('.arcade-pick[href="' + href + '"]');
+        await expect(link).toHaveAccessibleName(name);
+        await expect(link).toHaveAccessibleDescription(description);
+    }
     for (const img of await page.locator('.arcade-pick img').all()) {
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);

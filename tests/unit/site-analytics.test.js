@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { radDadAnalyticsOrigin } from '../../scripts/lib/site-analytics.mjs';
@@ -74,6 +75,22 @@ describe('Rad Dad traffic reporting', () => {
             expect(url.origin + url.pathname).toBe(origin + '/count');
             expect(options).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true });
         }
+    });
+
+    it('loads harmlessly when evaluated without a browser', () => {
+        expect(() => runInNewContext(script, {})).not.toThrow();
+    });
+
+    it('omits IP addresses and local device names from pageview referrals', () => {
+        for (const origin of ['https://ts.net', 'https://ts.net.example.org']) {
+            expect(payloads(visit({ referrer: origin + '/shows' }).sent)).toEqual([{ p: '/', r: origin }]);
+        }
+        for (const referrer of [
+            'http://192.0.2.10:8080/rehearsal', 'https://[2001:db8::1]/show',
+            'http://localhost:4173/', 'http://rehearsal/', 'https://stage.local./',
+            'http://mixer.home.arpa/', 'http://band.internal/', 'http://preview.lan/',
+            'https://piano.fixtureband.ts.net:8443/room', 'https://DESK.FixtureBand.TS.NET./'
+        ]) expect(payloads(visit({ referrer }).sent)).toEqual([{ p: '/' }]);
     });
 
     it('counts visible time once per milestone and pauses for hidden tabs', () => {

@@ -94,6 +94,10 @@ const test = base.extend({
         try {
             await use();
         } finally {
+            // The Pages subpath tests proxy assets with page.route(). Their
+            // handlers can still be fetching when the last UI assertion passes.
+            // Drain them while the context's offline policy is still active.
+            await Promise.all(context.pages().map(page => page.unrouteAll({ behavior: 'wait' })));
             // Let local worker-proxy requests finish before the context/API client closes.
             await context.unrouteAll({ behavior: 'wait' });
             for (const [method, original] of originals) api[method] = original;

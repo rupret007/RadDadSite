@@ -102,7 +102,7 @@ describe('public surface security', () => {
 
             expect(videoFrame, relativePath).toBeTruthy();
             expect(videoFrame, relativePath).not.toMatch(/\bsrc=/i);
-            expect(videoFrame, relativePath).toContain('sandbox="allow-scripts allow-same-origin allow-presentation"');
+            expect(videoFrame, relativePath).toContain('sandbox="allow-scripts allow-same-origin"');
             expect(videoFrame, relativePath).toContain('referrerpolicy="strict-origin-when-cross-origin"');
             expect(videoFrame, relativePath).not.toContain('allow-popups');
         }

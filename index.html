@@ -25,10 +25,10 @@
     <meta name="twitter:image:alt" content="Rad Dad cover band logo in blue and green on black">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet" media="print" data-optional-fonts>
     <link rel="stylesheet" href="styles.css?v=910c4f011aa188d4">
     <link rel="stylesheet" href="qr/styles.css?v=03542f9077ab1b59">
-    <link rel="stylesheet" href="raddad.css?v=29a35c50f5a9be34">
+    <link rel="stylesheet" href="raddad.css?v=fb4be471d8c4f9b3">
     <script type="application/ld+json">{
     "@context": "https://schema.org",
     "@type": "MusicGroup",
@@ -52,6 +52,18 @@
 }</script>
 </head><body id="top" class="evergreen home-page">
     <a class="skip-link" href="#main-content">Skip to main content</a>
+    <script>
+        document.querySelector('.skip-link').addEventListener('click', (event) => {
+            if (document.readyState === 'complete' || event.defaultPrevented || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const main = document.getElementById('main-content');
+            if (!main) return;
+            // A native fragment during load can reclaim focus after the visitor has tabbed onward.
+            event.preventDefault();
+            main.focus({ preventScroll: true });
+            main.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+        });
+    </script>
     <header class="site-header site-header--socials">
         <div class="site-header__inner page-shell">
             <a class="brand" href="#top" aria-label="Rad Dad home">
@@ -96,9 +108,9 @@
             <section class="hero-activity" aria-labelledby="hero-activity-title">
                 <h2 id="hero-activity-title">Hang Out &amp; Arcade</h2>
                 <div class="hero-activity__actions">
-                    <a class="button button--primary hero-activity__online" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&amp;from=home">Play with friends <span aria-hidden="true">→</span></a>
+                    <a class="button button--primary hero-activity__online" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&amp;from=home">Multiplayer</a>
                     <a class="button button--secondary" href="play/#hub-games" data-analytics-action="arcade-open">Play solo</a>
-                    <a class="button button--secondary" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad" data-analytics-action="hangout-open">Hang Out</a>
+                    <a class="button button--secondary" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad" data-analytics-action="hangout-open">Join Hang Out</a>
                 </div>
             </section>
             <p class="band-hero__lede">Pop-punk hooks. Punk anthems. ’90s alternative. <br>The songs you know, played loud.</p>
@@ -218,18 +230,23 @@
             <div class="hangout-card__copy">
                 <p class="section-kicker">New on the site</p>
                 <h2 id="hangout-title">Hang Out</h2>
-                <p>Catch up, watch YouTube in sync, paint along with Bob Ross, or start a jam. Pick a nickname and share a room link.</p>
+                <p>Watch YouTube together, paint with Bob Ross, or jam.</p>
             </div>
             <div class="hangout-card__actions">
                 <div class="hangout-card__choice">
-                    <p>Multiplayer and group activities</p>
-                    <a class="button button--primary" data-analytics-action="hangout-open" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad">Open Hang Out</a>
+                    <p id="hangout-room-choice">Chat and group activities</p>
+                    <a class="button button--primary" data-analytics-action="hangout-open" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad" aria-describedby="hangout-room-choice">Open Hang Out</a>
                 </div>
                 <div class="hangout-card__choice">
-                    <p>Nine free games</p>
-                    <a class="button button--secondary" href="play/#hub-games" data-analytics-action="arcade-open">Single player</a>
+                    <p id="hangout-online-choice">Friends or computer players</p>
+                    <a class="button button--secondary" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&amp;from=home" aria-describedby="hangout-online-choice">Play online</a>
+                </div>
+                <div class="hangout-card__choice">
+                    <p id="hangout-solo-choice">Nine free games</p>
+                    <a class="button button--secondary" href="play/#hub-games" data-analytics-action="arcade-open" aria-describedby="hangout-solo-choice">Play solo</a>
                 </div>
             </div>
+            <a class="hangout-card__help" href="https://stalemate-hangout-demo.jeffstory007.workers.dev/beta/privacy?via=rad-dad">House rules &amp; reporting</a>
         </div>
     </div>
 </section>
@@ -237,10 +254,10 @@
     <div class="page-shell">
         <div class="arcade-heading"><div><p class="section-kicker">Recess starts here</p><h2 id="arcade-title">Rad Dad<br><span>Arcade.</span></h2><p>Break bricks. Stack blocks. Beat your best.<br>Nine free games, straight from your browser.</p></div><div class="arcade-ticket"><strong>FREE PLAY</strong><span>No quarters. No sign-in.</span><a class="button button--primary" data-analytics-action="arcade-open" href="play/">Enter the arcade <span aria-hidden="true">→</span></a></div></div>
         <div class="arcade-picks">
-            <a class="arcade-pick" href="play/TurdAnoid.html"><img src="play/assets/cover-turdanoid.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small>01 / Break stuff</small><strong>Turdanoid</strong><span>Bricks, bosses &amp; a bouncing ball.</span><b>Play now →</b></span></a>
-            <a class="arcade-pick" href="play/turdtris.html"><img src="play/assets/cover-turdtris.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small>02 / Just one more</small><strong>Turdtris</strong><span>Stack blocks. Clear lines. Keep going.</span><b>Play now →</b></span></a>
-            <a class="arcade-pick" href="play/turdomania.html"><img src="play/assets/cover-turdomania.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small>03 / Make a match</small><strong>Turdomania</strong><span>Match tiles. Clear the board.</span><b>Play now →</b></span></a>
-            <a class="arcade-pick" href="play/chess.html"><img src="play/assets/cover-chess.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small>04 / Take the throne</small><strong>Royal Flush Chess</strong><span>Play the computer or 2 players on one device.</span><b>Play now →</b></span></a>
+            <a class="arcade-pick" href="play/TurdAnoid.html" aria-labelledby="arcade-preview-turdanoid-title" aria-describedby="arcade-preview-turdanoid-description"><img src="play/assets/cover-turdanoid.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">01 / Break stuff</small><strong id="arcade-preview-turdanoid-title">Turdanoid</strong><span id="arcade-preview-turdanoid-description">Bricks, bosses &amp; a bouncing ball.</span><b aria-hidden="true">Play now →</b></span></a>
+            <a class="arcade-pick" href="play/turdtris.html" aria-labelledby="arcade-preview-turdtris-title" aria-describedby="arcade-preview-turdtris-description"><img src="play/assets/cover-turdtris.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">02 / Just one more</small><strong id="arcade-preview-turdtris-title">Turdtris</strong><span id="arcade-preview-turdtris-description">Stack blocks. Clear lines. Keep going.</span><b aria-hidden="true">Play now →</b></span></a>
+            <a class="arcade-pick" href="play/turdomania.html" aria-labelledby="arcade-preview-turdomania-title" aria-describedby="arcade-preview-turdomania-description"><img src="play/assets/cover-turdomania.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">03 / Make a match</small><strong id="arcade-preview-turdomania-title">Turdomania</strong><span id="arcade-preview-turdomania-description">Match tiles. Clear the board.</span><b aria-hidden="true">Play now →</b></span></a>
+            <a class="arcade-pick" href="play/chess.html" aria-labelledby="arcade-preview-chess-title" aria-describedby="arcade-preview-chess-description"><img src="play/assets/cover-chess.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">04 / Take the throne</small><strong id="arcade-preview-chess-title">Royal Flush Chess</strong><span id="arcade-preview-chess-description">Play the computer or 2 players on one device.</span><b aria-hidden="true">Play now →</b></span></a>
         </div>
         <div class="arcade-footnote"><p>Also in the arcade: Crapjack 21, Crappy Eights, TurdRummy, TurdSpades &amp; <a href="play/turdrush.html">Turd Rush</a>.</p><a href="play/">All nine games →</a><span>Your records stay on this device.</span></div>
     </div>
@@ -383,7 +400,7 @@
                     data-video-frame
                     title="Rad Dad live video player"
                     allow="autoplay; encrypted-media; picture-in-picture; web-share"
-                    sandbox="allow-scripts allow-same-origin allow-presentation"
+                    sandbox="allow-scripts allow-same-origin"
                     referrerpolicy="strict-origin-when-cross-origin"
                     loading="lazy"
                     allowfullscreen>
@@ -401,6 +418,6 @@
             </footer>
         </div>
     </dialog><footer class="site-footer"><div class="page-shell footer-layout"><p><strong>Rad Dad</strong> · DFW cover band</p><nav aria-label="Footer navigation"><a href="#hang-out">Hang Out</a><a href="play/#hub-games">Play solo</a><a href="qr/">Music &amp; videos</a><a href="#contact">Booking</a><a href="#top">Back to top ↑</a></nav><div class="band-share"><button class="share-button" data-share-band type="button" hidden>Share Rad Dad</button><p data-share-status role="status" aria-live="polite"></p><div data-share-fallback hidden><label for="band-share-url">Band website</label><input id="band-share-url" readonly value="https://raddadband.com/"><button class="share-button" data-copy-band type="button">Copy link</button><p>Or select and copy the website address.</p></div></div></div></footer>
-    <script src="live-video.js?v=6d78acd447d2d91b" defer></script>
-    <script src="script.js?v=f256f241ca0c98e0" defer></script>
+    <script src="live-video.js?v=0aede62dd93f52a9" defer></script>
+    <script src="script.js?v=7a0bf3233744d219" defer></script>
 </body></html>

@@ -30,6 +30,10 @@ async function stopPending(attempts) {
 for (const path of ['/', '/qr/']) {
     test(`${path} rapid double-click on an off-center video card keeps the new player open`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
+        const sandboxErrors = [];
+        page.on('console', message => {
+            if (message.type() === 'error' && /allow-presentation/.test(message.text())) sandboxErrors.push(message.text());
+        });
         const attempts = [];
         await page.route(EMBED_PATTERN, async route => {
             attempts.push(route.request().url());
@@ -57,6 +61,14 @@ for (const path of ['/', '/qr/']) {
         const bounds = await controls.dialog.boundingBox();
         expect(point.y).toBeGreaterThan(bounds.y + bounds.height);
         await expect(controls.frame).toHaveAttribute('src', new RegExp(FIRST_VIDEO));
+        const permissions = await controls.frame.evaluate(frame => ({
+            actual: [...frame.sandbox].sort(),
+            presentationSupported: frame.sandbox.supports('allow-presentation')
+        }));
+        const expected = ['allow-same-origin', 'allow-scripts'];
+        if (permissions.presentationSupported) expected.push('allow-presentation');
+        expect(permissions.actual).toEqual(expected.sort());
+        expect(sandboxErrors).toEqual([]);
         await expect(controls.retry).toBeEnabled();
         await expect(controls.dialog).toHaveAttribute('data-test-close-count', '0');
         expect(attempts).toHaveLength(1);
@@ -330,17 +342,42 @@ test.describe('hero video touchscreen targets', () => {
             await layer.scrollIntoViewIfNeeded();
             const point = await layer.evaluate(element => {
                 const link = document.querySelector('.hero-performance');
-                const box = element.getBoundingClientRect();
-                for (const horizontal of [0.5, 0.35, 0.65]) {
-                    for (const vertical of [0.5, 0.35, 0.65]) {
-                        const x = box.x + box.width * horizontal;
-                        const y = box.y + box.height * vertical;
-                        if (document.elementsFromPoint(x, y).includes(link)) return { x, y };
+                const decoration = element.getBoundingClientRect();
+                const video = link.getBoundingClientRect();
+                const left = Math.max(0, decoration.left, video.left);
+                const top = Math.max(0, decoration.top, video.top);
+                const right = Math.min(document.documentElement.clientWidth, decoration.right, video.right);
+                const bottom = Math.min(document.documentElement.clientHeight, decoration.bottom, video.bottom);
+                if (right <= left || bottom <= top) return null;
+
+                // The logo only overlaps a corner of the rotated video card. Its
+                // center can fall outside the card even though the two do overlap.
+                // Temporarily include the logo in hit testing to verify both
+                // transformed elements occupy the sampled point.
+                const previous = element.style.getPropertyValue('pointer-events');
+                const priority = element.style.getPropertyPriority('pointer-events');
+                element.style.setProperty('pointer-events', 'auto', 'important');
+                try {
+                    for (const horizontal of [0.5, 0.25, 0.75]) {
+                        for (const vertical of [0.5, 0.25, 0.75]) {
+                            const x = left + (right - left) * horizontal;
+                            const y = top + (bottom - top) * vertical;
+                            const layers = document.elementsFromPoint(x, y);
+                            if (layers.includes(element) && layers.includes(link)) return { x, y };
+                        }
                     }
+                    return null;
+                } finally {
+                    if (previous) element.style.setProperty('pointer-events', previous, priority);
+                    else element.style.removeProperty('pointer-events');
                 }
-                return null;
             });
-            expect(point).not.toBeNull();
+            expect(point, decoration + ' visibly overlaps the video link').not.toBeNull();
+            await expect(layer).toHaveCSS('pointer-events', 'none');
+            const videoReceivesTap = await page.locator('.hero-performance').evaluate(
+                (link, { x, y }) => link.contains(document.elementFromPoint(x, y)), point
+            );
+            expect(videoReceivesTap, 'the video link receives the tap under ' + decoration).toBe(true);
             await page.touchscreen.tap(point.x, point.y);
             const dialog = page.getByRole('dialog');
             await expect(dialog).toBeVisible();

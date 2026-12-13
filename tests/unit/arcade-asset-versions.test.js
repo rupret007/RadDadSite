@@ -13,6 +13,13 @@ it('publishes the arcade hub stylesheet under the hash of its current bytes', ()
     expect(html).toContain(`href="assets/arcade-hub.css?v=${stamp}"`);
 });
 
+it('uses the current Turdanoid sprites in the brick sprite module', () => {
+    const sprites = readFileSync(new URL('../../play/games/turdanoid-sprites.js', import.meta.url));
+    const module = readFileSync(new URL('../../play/games/turdanoid-brick-sprite.js', import.meta.url), 'utf8');
+    const stamp = createHash('sha256').update(sprites).digest('hex').slice(0, 16);
+    expect(module).toContain(`import './turdanoid-sprites.js?v=${stamp}';`);
+});
+
 const roots = [];
 afterEach(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
 function fixture() {

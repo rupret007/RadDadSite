@@ -70,6 +70,7 @@ const test = base.extend({
         } finally {
             const closed = once(server, 'close');
             server.close();
+            server.closeAllConnections();
             await closed;
         }
     },

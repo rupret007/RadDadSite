@@ -1,8 +1,16 @@
 /* Rad Dad colors, with Stalemate's cut-and-paste punk flyer rhythm. */
 .home-page { --ink:#09111a; --ink-rgb:9,17,26; --ink-soft:#101f2c; --surface:#142535; --surface-raised:#1b3042; --cream:#f3f2ee; --muted:#bfccd6; --line:rgba(243,242,238,.36); --line-strong:rgba(243,242,238,.5); background:var(--ink); }
+body.home-page { container: rad-home / inline-size; overflow-x:clip; }
 .home-page .page-shell { width:min(1180px,calc(100% - 64px)); }
 .home-page .site-header { background:var(--ink); border-bottom:1px solid var(--line); }
-.home-page .site-nav a { font-weight:800; white-space:nowrap; }
+@container rad-home (max-width: 16rem) {
+    /* Let the header scroll away when enlarged labels need most of the screen. */
+    .site-header { position:static; }
+    /* The home link still has its accessible name and logo beside the social links. */
+    .home-page .brand__text { display:none; }
+    .home-page .brand__mark { width:56px; height:56px; }
+}
+.home-page .site-nav a { font-weight:800; text-align:center; overflow-wrap:anywhere; }
 .home-page .site-nav a[href="#arcade"] { color:var(--lime); }
 .home-page .header-socials__link { border-radius:0; background:transparent; }
 .home-page .section-kicker { color:var(--blue-bright); font-size:.75rem; letter-spacing:.13em; }
@@ -11,7 +19,7 @@
 .home-page .button--primary { background:var(--lime); border-color:var(--lime); color:var(--ink); box-shadow:4px 4px 0 var(--blue-bright); }
 .home-page .button--primary:hover { background:var(--lime); box-shadow:6px 6px 0 var(--blue-bright); }
 .home-page .button--secondary { background:var(--ink); }
-.home-page .band-hero { position:relative; padding:64px 0 100px; border:0; }
+.home-page .band-hero { position:relative; padding:64px 0 100px; border:0; overflow-x:clip; }
 .home-page .band-hero::after { content:""; position:absolute; bottom:0; left:0; right:0; height:24px; background:conic-gradient(var(--cream) 25%,var(--ink) 0 50%,var(--cream) 0 75%,var(--ink) 0) 0 0 / 24px 24px; }
 .home-page .band-hero__grid { grid-template-columns:1fr 1.02fr; gap:64px; align-items:center; }
 .hero-star { display:inline-block; color:var(--lime); font-size:1.3rem; vertical-align:middle; padding-right:6px; }
@@ -23,6 +31,7 @@
 .band-hero__note a { color:var(--cream); text-underline-offset:4px; }
 
 .hero-activity {
+    container-type: inline-size;
     margin-block: .9rem;
     padding: .85rem 1rem;
     border: 1px solid var(--line);
@@ -43,17 +52,42 @@
 }
 .hero-activity__actions .button {
     justify-content: center;
+    min-width: 0;
     min-height: 44px;
     padding: .45rem .6rem;
     font-size: .9rem;
     line-height: 1.2;
     text-align: center;
+    overflow-wrap: anywhere;
 }
-@media (max-width: 520px) {
+@media (360px < width <= 520px) {
+    .hero-activity__actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hero-activity__actions .button {
+        padding-inline: .35rem;
+        font-size: .8rem;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+}
+@media (max-width: 360px) {
     .hero-activity__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero-activity__online { grid-column: 1 / -1; }
 }
-
+/* Reflow when the labels outgrow a narrow column, including enlarged text. */
+.home-page :is(.band-section, .shows-section) > .page-shell { container-type: inline-size; }
+@container (max-width: 17rem) {
+    .hero-activity__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-activity__online { grid-column: 1 / -1; }
+    .home-page :is(.band-members, .show-card) { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 11rem) {
+    .hero-activity__actions { grid-template-columns: minmax(0, 1fr); }
+    .hero-activity__actions .button {
+        letter-spacing: normal;
+        text-transform: none;
+        overflow-wrap: normal;
+    }
+}
 
 .hero-stage { position:relative; min-width:0; padding:30px 8px 12px; }
 .hero-performance { display:block; position:relative; z-index:1; background:var(--cream); padding:10px; color:var(--ink); text-decoration:none; transform:rotate(-2deg); box-shadow:10px 10px 0 var(--blue); border:2px solid var(--ink); }
@@ -81,16 +115,16 @@
 .home-page .video-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px 22px; }
 .home-page .video-card { background:var(--ink); border:1px solid var(--line); padding:8px; transition:transform 150ms; }
 .home-page .video-card:hover { transform:translateY(-4px); }
-.home-page .video-card figcaption { padding:14px 6px 8px; }
+.home-page .video-card figcaption { grid-template-columns:minmax(0,1fr); padding:14px 6px 8px; overflow-wrap:anywhere; }
 .home-page .video-card figcaption strong { font-size:1.45rem; line-height:1.2; }
 .home-page .video-card__label { color:var(--lime); }
 .home-page .video-card__image .play-button { width:44px; height:44px; font-size:1rem; background:var(--lime); color:var(--ink); border:2px solid var(--ink); }
 .home-page .video-card figcaption > span:last-child { color:var(--blue-bright); }
-html:has(#hang-out:target) { scroll-behavior:auto; }
+html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behavior:auto; }
 .hangout-section { padding-block:clamp(1.5rem,4vw,3.5rem); }
 .hangout-card {
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(18rem,.88fr);
+    grid-template-columns:minmax(0,1fr) minmax(min(18rem,48%),.88fr);
     align-items:center;
     gap:1.5rem clamp(1.75rem,5vw,4.5rem);
     padding:clamp(1rem,4vw,2.5rem);
@@ -103,17 +137,22 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
 .hangout-card__copy > p:last-child { color:var(--muted); max-width:60ch; margin:.85rem 0 0; }
 .hangout-card__actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .hangout-card__choice { display:grid; align-content:space-between; gap:8px; padding:10px; border:1px solid var(--line); border-top:2px solid var(--blue-bright); background:var(--ink); }
+.hangout-card__choice:first-child { grid-column:1 / -1; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); align-items:center; }
 .hangout-card__choice + .hangout-card__choice { border-top-color:var(--lime); }
 .hangout-card__choice p { margin:0; color:var(--muted); font-size:.8rem; font-weight:800; }
-.hangout-card .button { justify-content:center; min-height:44px; padding-inline:.4rem; text-align:center; }
+.hangout-card .button { justify-content:center; min-width:0; min-height:44px; padding-inline:.4rem; text-align:center; overflow-wrap:anywhere; }
 .hangout-card .button:hover { transform:none; }
+.hangout-card__help { display:inline-flex; grid-column:1 / -1; justify-self:start; align-items:center; min-height:44px; margin-block:-0.45rem; text-underline-offset:0.22em; }
 @media (max-width: 680px) {
     .hangout-card .button { min-height:48px; padding-block:.35rem; font-size:.82rem; line-height:1.15; letter-spacing:0; }
 }
 @media (max-width: 440px) {
     .hangout-card__actions { grid-template-columns:1fr; gap:8px; }
-    .hangout-card__choice { grid-template-columns:minmax(0,1fr) minmax(8.7rem,1fr); align-items:center; padding:7px; }
-    .hangout-card .button { white-space:nowrap; }
+    .hangout-card__choice { grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); align-items:center; padding:7px; }
+}
+@media (max-width: 360px) {
+    .hangout-card { gap:.65rem; }
+    .hangout-card__actions { gap:6px; }
 }
 .home-page .arcade-section { position:relative; background:var(--blue); color:var(--ink); border-block:3px solid var(--ink); padding-bottom:64px; }
 .arcade-heading { display:grid; grid-template-columns:1fr auto; align-items:center; gap:32px; margin-bottom:32px; }
@@ -139,11 +178,16 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
 .arcade-footnote a { min-height:44px; display:inline-flex; align-items:center; text-underline-offset:5px; }
 .arcade-footnote > span { font-weight:500; }
 .home-page .covers-poster { box-shadow:7px 7px 0 var(--blue); border:2px solid var(--line); }
+.home-page .artist-name--nirvana { white-space:normal; overflow-wrap:anywhere; }
 .home-page .band-section { background:var(--ink-soft); }
 .home-page .band-members > div { border:2px solid var(--line); border-top:5px solid var(--lime); box-shadow:4px 4px 0 var(--ink); }
 .home-page .song-desk { border:2px solid var(--line); box-shadow:6px 6px 0 var(--blue); }
 .home-page .shows-section { padding-top:20px; }
 .home-page .contact-panel { background:var(--surface); border:2px solid var(--blue-bright); box-shadow:8px 8px 0 var(--blue); }
+.home-page .contact-email { overflow-wrap:anywhere; }
+@media (min-width:701px) {
+    .home-page .contact-panel { grid-template-columns:minmax(0,1.2fr) minmax(min(17rem,45%),.8fr); }
+}
 .home-page .contact-section { min-height:0; }
 .home-page .site-footer { background:var(--ink-soft); }
 .review-notice { padding:8px 16px; text-align:center; background:#b5dc08; color:#09111a; font:700 12px/1.5 system-ui,sans-serif; }
@@ -187,7 +231,7 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
 }
 @media (max-width:540px) {
     .home-page .site-nav { gap:3px; }
-    .home-page .video-grid { grid-template-columns:1fr; }
+    .home-page .video-grid { grid-template-columns:minmax(0,1fr); }
     .home-page .band-hero { padding-top:16px; }
     .home-page .band-hero__lede { margin-top:1rem; }
     .home-page .band-hero__actions { gap:.65rem; margin-top:.8rem; }
@@ -204,6 +248,10 @@ html:has(#hang-out:target) { scroll-behavior:auto; }
 @media (max-width:480px) {
     :root { --header-height:9.5rem; }
     .home-page .site-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container rad-home (max-width: 16rem) {
+    .home-page .site-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .home-page .site-nav a { text-transform:none; letter-spacing:normal; }
 }
 @media (max-height: 30rem) {
     html:has(body.home-page) { scroll-padding-top: 0; }

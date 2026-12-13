@@ -19,12 +19,24 @@ test('Turdtris auto-pauses on rotation and resumes the same piece', async ({ pag
     await expect(page.locator('#game')).toBeVisible();
     await expect.poll(() => page.evaluate(() => tetromino && tetromino.name)).toBeTruthy();
     const piece = await page.evaluate(() => tetromino.name);
+    const board = page.locator('#game');
+    await board.focus();
+    // Mobile Chromium can dispatch this before the landscape viewport has settled.
+    await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+    expect(await page.evaluate(() => paused)).toBe(false);
     await rotatePhone(page);
-    await expect(page.locator('#pauseOverlay')).toBeVisible();
+    const pause = page.getByRole('dialog', { name: 'Paused', exact: true });
+    const resume = pause.getByRole('button', { name: 'Resume', exact: true });
+    await expect(pause).toBeVisible();
+    await expect(pause).toHaveAttribute('aria-modal', 'true');
     await expect.poll(() => page.evaluate(() => paused)).toBe(true);
     expect(await page.evaluate(() => tetromino && tetromino.name)).toBe(piece);
-    await page.locator('#pauseOverlay').getByRole('button', { name: 'Resume', exact: true }).click();
+    await expect(resume).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(resume).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(() => paused)).toBe(false);
+    await expect(board).toBeFocused();
     expect(await page.evaluate(() => tetromino && tetromino.name)).toBe(piece);
 });
 
@@ -118,6 +130,24 @@ test('Turdtris gives the short portrait playfield room without covering controls
     await expect.poll(() => page.evaluate(() => tetromino.col)).toBe(column - 1);
     await right.press('Enter');
     await expect.poll(() => page.evaluate(() => tetromino.col)).toBe(column);
+
+    const drop = controls.filter({ hasText: /^Drop$/ });
+    const score = async () => Number((await page.locator('#score').textContent()).replace(/\D/g, ''));
+    const startScore = await score();
+    await drop.focus();
+    await page.keyboard.down('Enter');
+    try {
+        await expect.poll(score).toBeGreaterThan(startScore);
+        const afterFirstDrop = await score();
+        await page.keyboard.down('Enter');
+        expect(await score(), 'held Enter cannot drop the following piece').toBe(afterFirstDrop);
+    } finally {
+        await page.keyboard.up('Enter');
+    }
+    const beforeFreshDrop = await score();
+    await page.keyboard.press('Enter');
+    await expect.poll(score).toBeGreaterThan(beforeFreshDrop);
+
     await controls.filter({ hasText: /^Pause$/ }).tap();
     const pause = page.locator('#pauseOverlay');
     await expect(pause).toBeVisible();
