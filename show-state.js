@@ -11,6 +11,13 @@
         label: 'See the running order'
     });
     const DAY_MS = 24 * 60 * 60 * 1000;
+    const SHOW_DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Chicago',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric'
+    });
+    const SHOW_DAY = centralCalendarDay(SHOW_TIMING.dayStartsAt);
     const activeDocuments = new WeakMap();
     // Shared by both fan surfaces; checked against the existing event and ICS.
     // Never share a preview URL, tracking query, private fragment, or guessed event.
@@ -33,6 +40,15 @@
             && !event.altKey;
     }
 
+    function centralCalendarDay(timestamp) {
+        const parts = SHOW_DATE_FORMAT.formatToParts(timestamp);
+        const year = Number(parts.find(({ type }) => type === 'year').value);
+        const month = Number(parts.find(({ type }) => type === 'month').value);
+        const day = Number(parts.find(({ type }) => type === 'day').value);
+        // UTC midnight indexes the Chicago date without counting hours between local midnights.
+        return Date.UTC(year, month - 1, day) / DAY_MS;
+    }
+
     function getShowState(now = Date.now()) {
         const timestamp = Number(now);
 
@@ -41,10 +57,7 @@
         }
 
         if (timestamp < SHOW_TIMING.dayStartsAt) {
-            const daysToGo = Math.max(
-                1,
-                Math.ceil((SHOW_TIMING.dayStartsAt - timestamp) / DAY_MS)
-            );
+            const daysToGo = SHOW_DAY - centralCalendarDay(timestamp);
             const tomorrow = daysToGo === 1;
 
             return Object.freeze({

@@ -64,6 +64,7 @@
         retireOpeningAttempt();
         const previousFrame = liveVideoFrame;
         const frame = liveVideoFrameTemplate.cloneNode(false);
+        if (frame.sandbox?.supports?.('allow-presentation')) frame.sandbox.add('allow-presentation');
         frame.removeAttribute('src');
         frame.title = `Watch Rad Dad perform ${video.title}`;
         let returnRetryFocus = false;

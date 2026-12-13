@@ -1,4 +1,5 @@
 (() => {
+    if (typeof document === 'undefined') return;
     const script = document.currentScript;
     const endpoint = script?.dataset.radDadAnalytics;
     const page = script?.dataset.page;
@@ -26,6 +27,10 @@
         if (!document.referrer) return '';
         const referrer = new URL(document.referrer);
         if (!['https:', 'http:'].includes(referrer.protocol) || referrer.origin === location.origin) return '';
+        const host = referrer.hostname.replace(/\.$/, '');
+        // Rehearsal links can come directly from a phone, a LAN mixer, or a private tailnet device.
+        if (!host.includes('.') || host.includes(':') || /^[\d.]+$/.test(host)
+            || /(?:^|\.)(?:localhost|local|internal|lan|home\.arpa)$/.test(host) || host.endsWith('.ts.net')) return '';
         return referrer.origin;
     }
 

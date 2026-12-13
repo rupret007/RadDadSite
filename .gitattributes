@@ -1,4 +1,16 @@
+# Versioned browser assets need the same bytes on Windows and Linux.
+*.css text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.svg text eol=lf
+
 *.sh text eol=lf
 *.mjs text eol=lf
 *.yml text eol=lf
 *.ics text eol=crlf
+
+# Git applies these overlays to the upstream archive's LF bytes.
+scripts/turdtris-pause-focus.patch text eol=lf
+scripts/arcade-cover-parity.patch text eol=lf
+scripts/crapeights-opening-hand.patch text eol=lf
+scripts/turdrush-controls-enter-repeat.patch text eol=lf

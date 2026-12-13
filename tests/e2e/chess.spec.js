@@ -93,7 +93,15 @@ test('chess local checkmate, result review and PGN export work without a server 
     expect(stats.local).toBe(1);
     await page.locator('.chess-hub').click();
     await expect(page.locator('.game-card[href="chess.html"] .play')).not.toContainText('Continue');
-    await expect(page.locator('.game-card[href="chess.html"] .suite-hub-stat')).toContainText('1 completed');
+    const card = page.locator('.game-card[href="chess.html"]');
+    await expect(card.locator('.suite-hub-stat')).toContainText('1 completed');
+    await expect(card).toHaveAccessibleName('Royal Flush Chess');
+    await expect(card).toHaveAccessibleDescription(/1 completed/);
+    await page.evaluate(() => localStorage.removeItem('arcade_chess_results_v1'));
+    await page.reload();
+    await expect(card.locator('.suite-hub-stat')).toHaveCount(0);
+    await expect(card).toHaveClass(/\blast-played\b/);
+    await expect(card).toHaveAccessibleDescription('Play the computer or 2 players on one device. Play again — last played');
 });
 
 test('phone visitors can select two players immediately without downloading the computer', async ({ page }) => {

@@ -128,5 +128,16 @@ test('a corrupt continue store cannot invent progress, and a real Rummy draw sur
     await page.locator('#playerHand button').first().click();
     await page.locator('#discardBtn').click();
     await page.locator('.suite-back-pill').click();
-    await expect(page.locator('.game-card[href="turdrummy.html"]')).toHaveAccessibleName(/Continue/);
+    const rummy = page.locator('.game-card[href="turdrummy.html"]');
+    await expect(rummy).toHaveAccessibleName('TurdRummy');
+    await expect(rummy).toHaveAccessibleDescription(/Gin Rummy: meld and knock\./);
+    await expect(rummy).toHaveAccessibleDescription(/Continue — in progress/);
+    await page.evaluate(() => Suite.table.clear('turdrummy.html'));
+    await page.reload();
+    await expect(rummy).toHaveAccessibleDescription(/Play again — last played/);
+    await expect(rummy).not.toHaveAccessibleDescription(/Continue/);
+    await page.evaluate(() => localStorage.removeItem('turdsuite_last_game'));
+    await page.reload();
+    await expect(rummy.locator('.play')).toHaveText('Play →');
+    await expect(rummy).not.toHaveAccessibleDescription(/Continue|Play again/);
 });

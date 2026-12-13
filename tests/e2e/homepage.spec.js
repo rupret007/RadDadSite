@@ -69,6 +69,66 @@ test('hero lede keeps a space after alternative on a 390x844 phone', async ({ pa
     await expect(lede).toContainText('Pop-punk hooks. Punk anthems. ’90s alternative. The songs you know, played loud.');
 });
 
+test('homepage activity and Hang Out shortcuts remain usable at twice the text size', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.locator('html').evaluate(root => { root.style.fontSize = '200%'; });
+    await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
+    const brand = page.getByRole('link', { name: 'Rad Dad home', exact: true });
+    await expect(brand).toBeVisible();
+    const clearance = await brand.evaluate(element => {
+        const icons = document.querySelector('.header-socials').getBoundingClientRect();
+        const content = document.createRange();
+        content.selectNodeContents(element);
+        return icons.left - Math.max(element.getBoundingClientRect().right, content.getBoundingClientRect().right);
+    });
+    expect(clearance).toBeGreaterThanOrEqual(5);
+    await expect.poll(() => page.evaluate(() => Math.max(
+        document.body.scrollWidth, document.documentElement.scrollWidth
+    ))).toBeLessThanOrEqual(321);
+
+    const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
+    const nav = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
+    const hangOut = page.getByRole('region', { name: 'Hang Out', exact: true });
+
+    for (const link of [
+        spotlight.getByRole('link', { name: 'Multiplayer', exact: true }),
+        spotlight.getByRole('link', { name: 'Play solo', exact: true }),
+        spotlight.getByRole('link', { name: 'Join Hang Out', exact: true }),
+        nav.getByRole('link', { name: 'Hang Out', exact: true }),
+        hangOut.getByRole('link', { name: 'Open Hang Out', exact: true }),
+        hangOut.getByRole('link', { name: 'Play online', exact: true }),
+        hangOut.getByRole('link', { name: 'Play solo', exact: true }),
+        hangOut.getByRole('link', { name: 'House rules & reporting', exact: true })
+    ]) {
+        await link.evaluate(element => element.scrollIntoView({ block: 'center' }));
+        await expect(link).toBeInViewport({ ratio: 1 });
+        const usable = await link.evaluate(element => {
+            const bounds = element.getBoundingClientRect();
+            const label = document.createRange();
+            label.selectNodeContents(element);
+            const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+            return bounds.width >= 44 && bounds.height >= 44 && element.contains(hit)
+                && [...label.getClientRects()].every(line => line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
+        });
+        expect(usable, await link.textContent()).toBe(true);
+    }
+
+    await nav.getByRole('link', { name: 'Hang Out', exact: true }).press('Enter');
+    await expect(hangOut).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(hangOut.getByRole('link', { name: 'Open Hang Out', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(hangOut.getByRole('link', { name: 'Play online', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(hangOut.getByRole('link', { name: 'Play solo', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const help = hangOut.getByRole('link', { name: 'House rules & reporting', exact: true });
+    await expect(help).toBeFocused();
+    await expect(help).toHaveAttribute('href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/beta/privacy?via=rad-dad');
+});
+
 for (const width of [320, 390, 768, 980, 981, 1440]) {
     test(`homepage remains usable without overlap at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -134,16 +194,17 @@ test.describe('homepage without JavaScript', () => {
     });
 
     test('the Hang Out menu and announcement lead to guest entry, with separate arcade access', async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 800 });
+        await page.setViewportSize({ width: 320, height: 568 });
         const destination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/?via=rad-dad';
-        await page.route(url => url.href === destination, route => route.fulfill({
+        const onlineDestination = 'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&from=home';
+        await page.route(url => [destination, onlineDestination].includes(url.href), route => route.fulfill({
             contentType: 'text/html',
             body: '<!doctype html><html lang="en"><title>Hang Out</title><h1>Pick a nickname</h1></html>'
         }));
         await page.goto('/');
         const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
-        const join = spotlight.getByRole('link', { name: 'Hang Out', exact: true });
-        await expect(spotlight.getByRole('link', { name: 'Play with friends', exact: true })).toHaveAttribute('href',
+        const join = spotlight.getByRole('link', { name: 'Join Hang Out', exact: true });
+        await expect(spotlight.getByRole('link', { name: 'Multiplayer', exact: true })).toHaveAttribute('href',
             'https://stalemate-hangout-demo.jeffstory007.workers.dev/multiplayer/?via=rad-dad&from=home');
         await expect(join).toBeVisible();
         await expect(join).toHaveAttribute('href', destination);
@@ -159,12 +220,26 @@ test.describe('homepage without JavaScript', () => {
         const announcement = page.getByRole('region', { name: 'Hang Out', exact: true });
         await expect(announcement).toContainText('New on the site');
         const open = announcement.getByRole('link', { name: 'Open Hang Out', exact: true });
-        await expect(open).toBeInViewport();
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        const online = announcement.getByRole('link', { name: 'Play online', exact: true });
+        const solo = announcement.getByRole('link', { name: 'Play solo', exact: true });
+        await expect(announcement.getByRole('link')).toHaveCount(4);
+        for (const link of [open, online, solo]) {
+            await expect(link).toBeInViewport({ ratio: 1 });
+        }
+        await expect(announcement.getByRole('link', { name: 'House rules & reporting', exact: true })).toHaveAttribute(
+            'href', 'https://stalemate-hangout-demo.jeffstory007.workers.dev/beta/privacy?via=rad-dad'
+        );
         const rect = await open.boundingBox();
         expect(rect.height).toBeGreaterThanOrEqual(44);
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(320);
         await expect(page.locator('#arcade').getByRole('link', { name: /Enter the arcade/ })).toHaveAttribute('href', 'play/');
+        await expect(online).toHaveAccessibleDescription('Friends or computer players');
+        await online.click();
+        await expect(page).toHaveURL(onlineDestination);
+        await page.goBack();
+        await expect(page).toHaveURL(/#hang-out$/);
         await open.click();
         await expect(page).toHaveURL(destination);
         await expect(page.getByRole('heading', { name: 'Pick a nickname' })).toBeVisible();
@@ -179,13 +254,13 @@ test.describe('homepage without JavaScript', () => {
         }));
         await page.goto('/#hang-out');
         const announcement = page.getByRole('region', { name: 'Hang Out', exact: true });
-        await announcement.getByRole('link', { name: 'Single player', exact: true }).click();
+        await announcement.getByRole('link', { name: 'Play solo', exact: true }).click();
         await expect(page).toHaveURL(/\/play\/#hub-games$/);
         await expect(page.getByRole('region', { name: 'Single-player games' })).toBeFocused();
         await page.evaluate(() => document.fonts.ready.then(() => {}));
         await expect(page.getByRole('heading', { name: 'Single-player games' })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Rad Dad Arcade' })).toBeVisible();
-        const online = page.getByRole('region', { name: 'Play with friends' }).getByRole('link', { name: 'Play multiplayer', exact: true });
+        const online = page.getByRole('group', { name: 'Game modes' }).getByRole('link', { name: 'Multiplayer online', exact: true });
         expect((await online.boundingBox()).height).toBeGreaterThanOrEqual(44);
         await online.click();
         await expect(page).toHaveURL(destination);
@@ -203,17 +278,38 @@ test.describe('homepage without JavaScript', () => {
     });
 });
 
-for (const [width, height] of [[320, 568], [375, 667]]) test(`a ${width}px phone shows all three activity shortcuts on the first screen`, async ({ page }) => {
+for (const [width, height] of [[320, 568], [361, 667], [375, 667], [390, 844]]) test(`a ${width}px phone shows all three activity shortcuts on the first screen`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
-    for (const label of ['Play with friends', 'Play solo', 'Hang Out']) {
+    const boxes = [];
+    for (const label of ['Multiplayer', 'Play solo', 'Join Hang Out']) {
         const link = spotlight.getByRole('link', { name: label, exact: true });
         await expect(link).toBeInViewport({ ratio: 1 });
-        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        const box = await link.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        const labelFits = await link.evaluate(element => {
+            const label = document.createRange();
+            label.selectNodeContents(element);
+            const text = label.getBoundingClientRect();
+            const target = element.getBoundingClientRect();
+            return text.left >= target.left && text.right <= target.right;
+        });
+        expect(labelFits, label).toBe(true);
+        boxes.push(box);
     }
+    const [multiplayer, solo, hangOut] = boxes;
+    expect(solo.y).toBe(hangOut.y);
+    if (width > 360) {
+        expect(multiplayer.y).toBe(solo.y);
+        expect(multiplayer.x + multiplayer.width).toBeLessThanOrEqual(solo.x);
+    } else {
+        expect(multiplayer.y + multiplayer.height).toBeLessThanOrEqual(solo.y);
+    }
+    expect(solo.x + solo.width).toBeLessThanOrEqual(hangOut.x);
 });
 
 test('keyboard navigation focuses the main content and names the Videos destination', async ({ page }) => {
@@ -237,6 +333,38 @@ test('keyboard navigation focuses the main content and names the Videos destinat
     await expect(page.locator('#shows').getByRole('heading', { name: /Past shows/ })).toBeVisible();
     await page.evaluate(() => { location.hash = 'join-show'; });
     await expect(page.getByRole('heading', { name: /Past shows/ })).toBeFocused();
+});
+
+test('Rad Dad homepage keeps keyboard focus on Play options during slow startup', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    let sawStartup;
+    let releaseStartup;
+    const startupRequested = new Promise(resolve => { sawStartup = resolve; });
+    const startupHeld = new Promise(resolve => { releaseStartup = resolve; });
+    await page.route(url => url.pathname.endsWith('/script.js'), async route => {
+        sawStartup();
+        await startupHeld;
+        await route.continue();
+    }, { times: 1 });
+    const multiplayer = page.locator('.hero-activity').getByRole('link', { name: 'Multiplayer', exact: true });
+    try {
+        await page.goto('/', { waitUntil: 'commit' });
+        await startupRequested;
+        await expect(multiplayer).toBeVisible();
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('link', { name: 'Skip to main content', exact: true })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('main')).toBeFocused();
+        await expect(page).not.toHaveURL(/#main-content$/);
+        await page.keyboard.press('Tab');
+        await expect(multiplayer).toBeFocused();
+    } finally {
+        releaseStartup();
+    }
+
+    await page.waitForLoadState('load');
+    await expect(multiplayer).toBeVisible();
+    await expect(multiplayer).toBeFocused();
 });
 
 test('short phone landscape keeps the focused booking section below the header', async ({ page }) => {

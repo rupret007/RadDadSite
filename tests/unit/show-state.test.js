@@ -70,6 +70,18 @@ afterEach(() => {
 });
 
 describe('September 19 show state', () => {
+    it.each([
+        ['2026-02-16T01:00:00Z', '216 days to go'], // 7 PM CST on February 15
+        ['2026-02-16T05:59:59Z', '216 days to go'], // one second before midnight CST
+        ['2026-02-16T06:00:00Z', '215 days to go'], // midnight CST
+        ['2026-09-18T04:59:59Z', '2 days to go'],   // one second before midnight CDT
+        ['2026-09-18T05:00:00Z', 'Tomorrow'],
+        ['2026-09-19T05:00:00Z', 'Tonight']
+    ])('labels the show using the Chicago calendar at %s', (now, label) => {
+        const { RadDadShowState } = loadShowState();
+        expect(RadDadShowState.get(Date.parse(now)).detail).toMatch(new RegExp(`^${label} ·`));
+    });
+
     it('uses exact Central-time boundaries for upcoming, tonight, live, and complete', () => {
         const { RadDadShowState } = loadShowState();
 
