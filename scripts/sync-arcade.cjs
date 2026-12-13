@@ -142,6 +142,10 @@ try {
   }
   for (const file of walk(stage).filter(file => file.endsWith('.html')).map(file => path.relative(stage, file))) {
     let html = fs.readFileSync(path.join(stage, file), 'utf8');
+    // Leave a little more than 44px for the touch target during dialog entry.
+    if (file === 'crapeights.html') {
+        html = html.replace(/(\.ce-dialog-arcade\s*\{[^}]*?min-height:\s*)44px/, (_, rule) => rule + '48px');
+    }
     // Keep the unpromoted legacy game on its existing audio path.
     if (STUDIO_PAGES.has(file)) {
       html = html.replace(/<html\b/i, '<html data-arcade-audio="studio"');

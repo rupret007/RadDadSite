@@ -20,7 +20,7 @@ for (const [screen, viewport, hasTouch] of [
                 await page.route(url => url.origin === origin && url.pathname.startsWith(pagesProject + '/play/'), async route => {
                     const source = new URL(route.request().url());
                     source.pathname = source.pathname.slice(pagesProject.length);
-                    await route.fulfill({ response: await route.fetch({ url: source.href, maxRedirects: 0 }) });
+                    await route.continue({ url: source.href });
                 });
                 await page.goto(pagesProject + '/play/' + game.file);
                 await page.getByRole('button', { name: 'Close Guide', exact: true }).click();
@@ -40,6 +40,7 @@ for (const [screen, viewport, hasTouch] of [
                 else await exit.press('Enter');
 
                 await expect(page).toHaveURL(origin + pagesProject + '/play/#hub-games');
+                await page.waitForLoadState('load');
                 const solo = page.getByRole('region', { name: 'Single-player games' });
                 await expect(solo).toBeFocused();
                 await expect(solo.getByRole('link', { name: 'Turdanoid', exact: true })).toBeInViewport({ ratio: 1 });
