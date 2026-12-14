@@ -78,7 +78,7 @@ describe('public surface security', () => {
             const iframes = [...html.matchAll(/<iframe\b[^>]*>/gi)].map((match) => match[0]);
             const appleFrames = iframes.filter((tag) => tag.includes('embed.music.apple.com'));
 
-            expect(appleFrames, relativePath).toHaveLength(1);
+            expect(appleFrames, relativePath).toHaveLength(0); // hidden until a US link for this recording exists
 
             for (const tag of appleFrames) {
                 expect(tag, relativePath).toContain('sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"');
