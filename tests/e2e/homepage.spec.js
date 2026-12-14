@@ -33,21 +33,19 @@ test('all fourteen covered artists remain visible and the band has its own ident
     await expect(page.locator('#band')).toContainText('cover band');
 });
 
-test('the Taylor Swift cover has an accurate credit and an opt-in Apple Music preview', async ({ page }) => {
+test('the Taylor Swift cover has an accurate credit and only the working Amazon Music link', async ({ page }) => {
     const requested = [];
-    page.on('request', request => { if (request.url().includes('embed.music.apple.com')) requested.push(request.url()); });
+    page.on('request', request => { if (request.url().includes('music.apple.com')) requested.push(request.url()); });
     await page.goto('/');
     const song = page.locator('#our-song');
     await song.scrollIntoViewIfNeeded();
     await expect(song).toContainText('Taylor Swift cover');
     await expect(song).toContainText('Jeff Story');
     await expect(song.locator('iframe')).toHaveCount(0);
+    await expect(song.getByRole('button', { name: /Apple Music/ })).toHaveCount(0);
+    await expect(song.getByRole('link', { name: /Apple Music/ })).toHaveCount(0);
+    await expect(song.getByRole('link', { name: /Amazon Music/ })).toHaveAttribute('href', 'https://music.amazon.com/tracks/B0FHPB9FN7');
     expect(requested).toEqual([]);
-    await song.getByRole('button', { name: 'Load Apple Music preview' }).click();
-    await expect(song.locator('iframe')).toHaveAttribute('src', /1827102893/);
-    await expect.poll(() => requested.length).toBe(1);
-    await expect(song.locator('iframe')).toHaveAttribute('sandbox', 'allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation');
-    await expect(song.getByRole('link', { name: /Apple Music/ })).toHaveAttribute('href', /music.apple.com/);
 });
 
 test('booking is an honest direct inquiry with the existing email and phone', async ({ page }) => {
@@ -341,7 +339,7 @@ test('music and booking shortcuts stay tappable and the logo clears the performa
     await expect(page.locator('#our-song')).toBeFocused();
     await expect(page.locator('#our-song')).toBeInViewport();
     await expect(page.locator('#our-song iframe')).toHaveCount(0);
-    await expect(page.locator('[data-load-preview]')).toBeVisible();
+    await expect(page.locator('#our-song').getByRole('link', { name: /Amazon Music/ })).toBeVisible();
 });
 
 test('keyboard navigation focuses the main content and names the Videos destination', async ({ page }) => {

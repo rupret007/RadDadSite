@@ -65,7 +65,7 @@ test.describe('QR without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
     test('streaming and video destinations stay usable with no false playback controls', async ({ page }) => {
         await page.goto('/qr/');
-        await expect(page.locator('#song a[href^="https://music.apple.com"]')).toBeVisible();
+        await expect(page.locator('#song a[href*="music.apple.com"]')).toHaveCount(0);
         await expect(page.locator('#song a[href^="https://music.amazon.com"]')).toBeVisible();
         await expect(page.locator('[data-video-frame]')).not.toHaveAttribute('src');
         await expect(page.locator('[data-load-preview]')).toBeHidden();
@@ -122,9 +122,8 @@ test('on a compact phone Listen to the cover brings the music controls into view
     await expect(page).toHaveURL(/#song$/);
     const song = page.getByRole('region', { name: 'The Story Of Us' });
     await expect(song).toBeFocused();
-    const preview = song.getByRole('button', { name: 'Load Apple Music preview' });
-    await expect(preview).toBeInViewport({ ratio: 1 });
-    await expect(song.getByRole('link', { name: /Apple Music/ })).toBeInViewport({ ratio: 1 });
+    const amazon = song.getByRole('link', { name: /Amazon Music/ });
+    await expect(amazon).toBeInViewport({ ratio: 1 });
     const headerBottom = await page.locator('.site-header').evaluate(header => header.getBoundingClientRect().bottom);
-    expect((await preview.boundingBox()).y).toBeGreaterThanOrEqual(headerBottom);
+    expect((await amazon.boundingBox()).y).toBeGreaterThanOrEqual(headerBottom);
 });

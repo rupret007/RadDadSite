@@ -43,10 +43,10 @@ describe('evergreen public band surfaces', () => {
         const song = doc.querySelector('.song-desk');
         expect(song.textContent).toContain('Taylor Swift cover');
         expect(song.textContent).toContain('Jeff Story');
-        expect(song.querySelector('a[href^="https://music.apple.com"]').href).toContain('1827102893');
+        expect(song.querySelector('a[href*="music.apple.com"]')).toBeNull();
         expect(song.querySelector('a[href^="https://music.amazon.com"]').href).toContain('B0FHPB9FN7');
         expect(song.querySelector('iframe')).toBeNull();
-        expect(song.querySelector('template').content.querySelector('iframe').src).toContain('embed.music.apple.com');
+        expect(song.querySelector('template')).toBeNull();
     });
     it.each(paths)('%s preserves all five performance receipts and three progressive players', async path => {
         const { doc } = await page(path);
