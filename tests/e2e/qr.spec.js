@@ -68,7 +68,7 @@ test.describe('QR without JavaScript', () => {
         await expect(page.locator('#song a[href*="music.apple.com"]')).toHaveCount(0);
         await expect(page.locator('#song a[href^="https://music.amazon.com"]')).toBeVisible();
         await expect(page.locator('[data-video-frame]')).not.toHaveAttribute('src');
-        await expect(page.locator('[data-load-preview]')).toBeHidden();
+        await expect(page.locator('[data-load-preview]')).toHaveCount(0);
         await expect(page.locator('#next-show')).not.toContainText('September');
     });
 });
