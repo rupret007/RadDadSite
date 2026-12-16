@@ -265,6 +265,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     .arcade-pick__copy small { letter-spacing:.04em; font-size:.75rem; }
 }
 @media (max-width:480px) {
+    .home-page .hangout-section { padding-block-start: 12px; }
     :root { --header-height:9.5rem; }
     .home-page .site-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
