@@ -107,6 +107,34 @@
     function start() {
         if (initialized) return;
         initialized = true;
+
+        const address = document.querySelector('[data-booking-address]');
+        const copyEmail = document.querySelector('[data-copy-booking]');
+        const feedback = document.querySelector('[data-booking-feedback]');
+        if (address && copyEmail && feedback) {
+            copyEmail.hidden = false;
+            copyEmail.addEventListener('click', async () => {
+                if (copyEmail.getAttribute('aria-disabled') === 'true') return;
+                const focus = document.activeElement;
+                copyEmail.setAttribute('aria-disabled', 'true');
+                feedback.textContent = '';
+                try {
+                    await navigator.clipboard.writeText(address.textContent.trim());
+                    feedback.textContent = 'Email address copied.';
+                } catch {
+                    feedback.textContent = 'Select the address and copy it to your email app.';
+                    if (document.activeElement === focus) {
+                        const range = document.createRange();
+                        range.selectNodeContents(address);
+                        const selection = window.getSelection();
+                        selection?.removeAllRanges();
+                        selection?.addRange(range);
+                    }
+                } finally {
+                    copyEmail.removeAttribute('aria-disabled');
+                }
+            });
+        }
         const fonts = document.querySelector('[data-optional-fonts]');
         if (fonts?.sheet) fonts.media = 'all';
         else fonts?.addEventListener('load', () => { fonts.media = 'all'; }, { once: true });
