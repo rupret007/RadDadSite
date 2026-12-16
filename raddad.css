@@ -265,6 +265,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     .arcade-pick__copy small { letter-spacing:.04em; font-size:.75rem; }
 }
 @media (max-width:480px) {
+    .home-page .hangout-section { padding-block-start: 12px; }
     :root { --header-height:9.5rem; }
     .home-page .site-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
@@ -414,3 +415,45 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     background: var(--lime);
 }
 .home-page [data-booking-feedback]:not(:empty) { flex-basis: 100%; }
+
+/* Keep band actions prominent and group social shortcuts into one strip. */
+.home-page .hero-activity {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    margin-block: 1rem;
+}
+.home-page .hero-activity h2 {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    color: var(--blue-bright);
+    font-size: .84rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+.home-page .hero-activity h2::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid currentColor;
+    opacity: .5;
+}
+.home-page .hero-activity__actions { padding: 0; gap: .4rem; margin-top: .45rem; }
+.home-page .hero-activity__actions .button {
+    background: var(--ink);
+    border: 1px solid currentColor;
+    color: var(--cream);
+    box-shadow: none;
+    transform: none;
+}
+.home-page .hero-activity__actions .button:is(:hover, :focus-visible) {
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.home-page .band-hero__actions { margin-top: 1rem; }
+.home-page .band-hero__lede { margin-top: .85rem; }
+@media (max-width: 520px) {
+    .home-page .hero-activity { margin-block: .75rem; }
+    .home-page .hero-activity__actions .button { padding-inline: .25rem; }
+}
