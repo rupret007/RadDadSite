@@ -387,6 +387,10 @@ test('Rad Dad homepage keeps keyboard focus on Play options during slow startup'
         await expect(page.getByRole('main')).toBeFocused();
         await expect(page).not.toHaveURL(/#main-content$/);
         await page.keyboard.press('Tab');
+        await expect(page.locator('.band-hero__actions a[href="#watch"]')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.band-hero__actions a[href="#contact"]')).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(multiplayer).toBeFocused();
     } finally {
         releaseStartup();
@@ -602,4 +606,19 @@ test('a late clipboard denial preserves text selected while waiting', async ({ p
     await expect(page.locator('[data-booking-feedback]')).toHaveText(/Select the address/);
     expect(selected).toMatch(/rad dad/i);
     expect(await page.evaluate(() => getSelection().toString())).toBe(selected);
+});
+
+test('the phone offers live covers and booking before the arcade without hiding its shortcuts', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const games = page.locator('.hero-activity__online');
+    await expect(games).toBeInViewport({ ratio: 1 });
+    for (const target of ['#watch', '#contact']) {
+        const link = page.locator('.band-hero__actions a[href="' + target + '"]');
+        await expect(link).toBeInViewport({ ratio: 1 });
+        const box = await link.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.y + box.height).toBeLessThanOrEqual((await games.boundingBox()).y);
+    }
 });
