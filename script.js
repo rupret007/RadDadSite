@@ -133,7 +133,7 @@
                     feedback.textContent = 'Email address copied.';
                 } catch {
                     feedback.textContent = 'Select the address and copy it to your email app.';
-                    if (document.activeElement === focus) {
+                    if (document.activeElement === focus && !window.getSelection()?.toString()) {
                         const range = document.createRange();
                         range.selectNodeContents(address);
                         const selection = window.getSelection();

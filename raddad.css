@@ -408,6 +408,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     font-weight: 700;
     cursor: pointer;
 }
+.home-page [data-copy-booking][aria-disabled="true"] { cursor: progress; }
 .home-page [data-copy-booking]:is(:hover, :focus-visible) {
     color: var(--ink);
     background: var(--lime);
