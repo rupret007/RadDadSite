@@ -390,3 +390,26 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     outline: 3px solid var(--lime);
     outline-offset: 5px;
 }
+
+.home-page .booking-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+}
+.home-page .booking-address .contact-email { user-select: all; -webkit-user-select: all; }
+.home-page [data-copy-booking] {
+    min-height: 44px;
+    padding: 0 .65rem;
+    color: var(--lime);
+    border: 1px solid currentColor;
+    background: transparent;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.home-page [data-copy-booking]:is(:hover, :focus-visible) {
+    color: var(--ink);
+    background: var(--lime);
+}
+.home-page [data-booking-feedback]:not(:empty) { flex-basis: 100%; }

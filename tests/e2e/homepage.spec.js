@@ -547,3 +547,37 @@ test('daily music stays on Chicago time through the evening and rolls at midnigh
         await expect(page.locator(next)).toBeInViewport();
     }
 });
+
+for (const denied of [false, true]) test('phone booking email stays usable with clipboard ' + (denied ? 'blocked' : 'available'), async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(blocked => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => {
+            if (blocked) throw new Error('denied');
+            window.copiedAddress = text;
+        } } });
+    }, denied);
+    await page.goto('/');
+    await page.locator('.band-hero__actions').getByRole('link', { name: 'Book the band' }).click();
+    await expect(page.locator('#contact')).toBeInViewport();
+    const copy = page.getByRole('button', { name: 'Copy email', exact: true });
+    expect((await copy.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
+    await expect(page.locator('[data-booking-feedback]')).toHaveText(denied ? /Select the address/ : 'Email address copied.');
+    expect(await page.evaluate(blocked => blocked ? getSelection().toString() : window.copiedAddress, denied))
+        .toBe(await page.locator('.booking-address .contact-email').textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('booking cannot copy a protected-address placeholder while the edge decodes it', async ({ page }) => {
+    await page.route('http://127.0.0.1:*/', async route => {
+        const response = await route.fetch();
+        const html = (await response.text()).replace(/<span class="contact-email">[^<]+<\/span>/,
+            '<span class="contact-email"><a class="__cf_email__">[email protected]</a></span>');
+        await route.fulfill({ response, body: html });
+    });
+    await page.goto('/');
+    const copy = page.locator('[data-copy-booking]');
+    await expect(copy).toBeHidden();
+    await page.locator('.booking-address .contact-email').evaluate(el => { el.textContent = 'booking@example.invalid'; });
+    await expect(copy).toBeVisible();
+});
