@@ -581,3 +581,25 @@ test('booking cannot copy a protected-address placeholder while the edge decodes
     await page.locator('.booking-address .contact-email').evaluate(el => { el.textContent = 'booking@example.invalid'; });
     await expect(copy).toBeVisible();
 });
+
+test('a late clipboard denial preserves text selected while waiting', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => new Promise((_, reject) => { window.denyCopy = reject; }) }
+    }));
+    await page.goto('/');
+    const copy = page.locator('[data-copy-booking]');
+    await copy.click();
+    await expect(copy).toHaveCSS('cursor', 'progress');
+    const selected = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('h1'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        const original = getSelection().toString();
+        window.denyCopy(new Error('denied'));
+        return original;
+    });
+    await expect(page.locator('[data-booking-feedback]')).toHaveText(/Select the address/);
+    expect(selected).toMatch(/rad dad/i);
+    expect(await page.evaluate(() => getSelection().toString())).toBe(selected);
+});
