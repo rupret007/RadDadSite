@@ -33,6 +33,115 @@
         document.addEventListener('visibilitychange', choose);
     }
 
+    // Only fixed catalog IDs are stored. No playback, invite URL or visit history.
+    function setupPicks(titles) {
+        const shelf = document.querySelector('[data-fan-picks]');
+        if (!shelf) return;
+        const list = shelf.querySelector('ul');
+        const hint = shelf.querySelector('[data-save-hint]');
+        const emptyHint = hint.textContent;
+        const prefix = 'rad-dad.picks.v1.';
+        const saved = new Set();
+        const controls = [];
+        const buttons = [];
+        let temporary = false;
+
+        function draw() {
+            for (const { id, row } of controls) {
+                row.hidden = !saved.has(id);
+            }
+            for (const sync of buttons) sync();
+            list.hidden = !saved.size;
+            hint.textContent = temporary ? 'Storage unavailable. Changes last only on this page.'
+                : saved.size ? 'Only in this browser. Select a song to jump to it.' : emptyHint;
+        }
+
+        function refresh() {
+            if (temporary) return;
+            try {
+                for (const { id } of controls) {
+                    if (localStorage.getItem(prefix + id) === '1') saved.add(id);
+                    else saved.delete(id);
+                }
+            } catch { temporary = true; }
+            draw();
+        }
+
+        function toggle(id) {
+            if (!titles.has(id)) return;
+            const add = !saved.has(id);
+            if (add) saved.add(id);
+            else saved.delete(id);
+            if (!temporary) {
+                try {
+                    if (add) localStorage.setItem(prefix + id, '1');
+                    else localStorage.removeItem(prefix + id);
+                } catch { temporary = true; }
+            }
+            draw();
+        }
+
+        for (const [id, title] of titles) {
+            const target = document.getElementById(id);
+            if (!target) continue;
+            const row = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = '#' + id;
+            link.textContent = title;
+            link.setAttribute('aria-label', 'Find ' + title + ' on this page');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = 'Remove';
+            remove.setAttribute('aria-label', 'Remove ' + title + ' from saved songs');
+            remove.addEventListener('click', () => {
+                toggle(id);
+                (list.querySelector('li:not([hidden]) a') || shelf).focus();
+            });
+            row.append(link, remove);
+            list.append(row);
+            controls.push({ id, row });
+        }
+        shelf.tabIndex = -1;
+        shelf.hidden = false;
+        refresh();
+        window.addEventListener('pageshow', refresh);
+        window.addEventListener('storage', event => {
+            if (event.key === null || event.key.startsWith(prefix)) refresh();
+        });
+
+        return (slot, current) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'save-song';
+            const note = document.createElement('span');
+            note.setAttribute('role', 'status');
+            note.className = 'save-note';
+            function sync() {
+                note.textContent = '';
+                const id = current();
+                button.hidden = !titles.has(id);
+                if (button.hidden) return;
+                const active = saved.has(id);
+                button.textContent = active ? '★ Saved' : '☆ Save';
+                button.setAttribute('aria-label', 'Save ' + titles.get(id));
+                button.setAttribute('aria-pressed', String(active));
+            }
+            button.addEventListener('click', () => {
+                const id = current();
+                toggle(id);
+                note.textContent = temporary ? 'This page only. Storage unavailable.'
+                    : saved.has(id) ? 'Saved in Videos.' : 'Removed from saved songs.';
+            });
+            slot.append(button, note);
+            sync();
+            buttons.push(sync);
+            const dialog = slot.closest('dialog');
+            if (dialog) {
+                new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            }
+        };
+    }
+
     // Share only known, public song anchors. Invitation links, searches and
     // the visitor's current fragment never belong in the payload.
     function installSongLinks(root) {
@@ -41,6 +150,7 @@
             ['all-the-small-things', 'All the Small Things'], ['she', 'She']
         ]);
         installDailyPick(titles);
+        const addSave = setupPicks(titles);
         for (const slot of document.querySelectorAll('[data-song-link]')) {
             const dialog = slot.closest('dialog');
             const clips = new Map([['iMrxzCQ7lVs', 'the-middle'], ['9Re_0wjIbfQ', 'all-the-small-things'], ['GCy4nHIqV5k', 'she']]);
@@ -71,6 +181,7 @@
             };
             reset();
             slot.append(button, status, manual);
+            addSave?.(slot, current);
             window.addEventListener('pagehide', reset);
             dialog?.addEventListener('close', reset);
             button.addEventListener('click', async () => {
