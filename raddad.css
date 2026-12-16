@@ -413,8 +413,3 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     background: var(--lime);
 }
 .home-page [data-booking-feedback]:not(:empty) { flex-basis: 100%; }
-.home-page .past-shows .show-card__body a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-}
