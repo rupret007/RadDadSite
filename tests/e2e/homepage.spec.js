@@ -564,6 +564,20 @@ for (const denied of [false, true]) test('phone booking email stays usable with 
     await copy.press('Enter');
     await expect(page.locator('[data-booking-feedback]')).toHaveText(denied ? /Select the address/ : 'Email address copied.');
     expect(await page.evaluate(blocked => blocked ? getSelection().toString() : window.copiedAddress, denied))
-        .toBe(await page.locator('[data-booking-address]').textContent());
+        .toBe(await page.locator('.booking-address .contact-email').textContent());
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('booking cannot copy a protected-address placeholder while the edge decodes it', async ({ page }) => {
+    await page.route('http://127.0.0.1:*/', async route => {
+        const response = await route.fetch();
+        const html = (await response.text()).replace(/<span class="contact-email">[^<]+<\/span>/,
+            '<span class="contact-email"><a class="__cf_email__">[email protected]</a></span>');
+        await route.fulfill({ response, body: html });
+    });
+    await page.goto('/');
+    const copy = page.locator('[data-copy-booking]');
+    await expect(copy).toBeHidden();
+    await page.locator('.booking-address .contact-email').evaluate(el => { el.textContent = 'booking@example.invalid'; });
+    await expect(copy).toBeVisible();
 });

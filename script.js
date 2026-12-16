@@ -108,13 +108,23 @@
         if (initialized) return;
         initialized = true;
 
-        const address = document.querySelector('[data-booking-address]');
+        const address = document.querySelector('.booking-address .contact-email');
         const copyEmail = document.querySelector('[data-copy-booking]');
         const feedback = document.querySelector('[data-booking-feedback]');
         if (address && copyEmail && feedback) {
-            copyEmail.hidden = false;
+            // The public edge may replace the address with a temporary placeholder.
+            const ready = () => /^[^@\s]+@[^@\s]+$/.test(address.textContent.trim());
+            copyEmail.hidden = !ready();
+            if (copyEmail.hidden) {
+                const decoded = new MutationObserver(() => {
+                    if (!ready()) return;
+                    copyEmail.hidden = false;
+                    decoded.disconnect();
+                });
+                decoded.observe(address, { childList: true, characterData: true, subtree: true });
+            }
             copyEmail.addEventListener('click', async () => {
-                if (copyEmail.getAttribute('aria-disabled') === 'true') return;
+                if (!ready() || copyEmail.getAttribute('aria-disabled') === 'true') return;
                 const focus = document.activeElement;
                 copyEmail.setAttribute('aria-disabled', 'true');
                 feedback.textContent = '';
