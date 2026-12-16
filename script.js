@@ -48,7 +48,8 @@
 
         function draw() {
             for (const { id, row } of controls) {
-                row.hidden = !saved.has(id);
+                if (!saved.has(id)) row.remove();
+                else if (!row.isConnected) list.append(row);
             }
             for (const sync of buttons) sync();
             list.hidden = !saved.size;
@@ -95,10 +96,9 @@
             remove.setAttribute('aria-label', 'Remove ' + title + ' from saved songs');
             remove.addEventListener('click', () => {
                 toggle(id);
-                (list.querySelector('li:not([hidden]) a') || shelf).focus();
+                (list.querySelector('a') || shelf).focus();
             });
             row.append(link, remove);
-            list.append(row);
             controls.push({ id, row });
         }
         shelf.tabIndex = -1;
