@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { radDadAnalyticsOrigin } from '../../scripts/lib/site-analytics.mjs';
+import { radDadAnalyticsOrigin, stripRadDadAnalytics } from '../../scripts/lib/site-analytics.mjs';
 
 const script = readFileSync(new URL('../../site-analytics.js', import.meta.url), 'utf8');
 const origin = 'https://rad-dad-test.goatcounter.com';
@@ -21,6 +21,15 @@ function visit({
         <script data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>
         <button data-analytics-action="hangout-open"><span>Open Hang Out</span></button>
         <button data-analytics-action="private-name">Unapproved event</button>
+        <a href="#contact" data-analytics-action="booking-nav">Book</a>
+        <a href="mailto:rad.dad.band@gmail.com" data-analytics-action="booking-email-click">Email</a>
+        <a href="tel:+12146970584" data-analytics-action="booking-call-click">Call</a>
+        <a href="songbook/" data-analytics-action="songbook-open">Songbook</a>
+        <a id="the-middle" data-analytics-action="wildflower-the-middle">Middle</a>
+        <a id="linoleum" data-analytics-action="wildflower-linoleum"><span>Linoleum</span></a>
+        <a data-analytics-action="wildflower-not-listed">Unlisted show</a>
+        <form id="contact"><button type="submit">Send inquiry</button></form>
+        <form id="arcade-score"><button type="submit">Save score</button></form>
     `, { url, referrer, runScripts: 'outside-only' });
     windows.push(window);
     const { document, performance } = window;
@@ -115,6 +124,103 @@ describe('Rad Dad traffic reporting', () => {
             { p: 'engagement-arcade-120s', e: '1' },
             { p: 'engagement-arcade-300s', e: '1' }
         ]);
+    });
+
+    it('forwards only allowlisted campaign parameters and keeps the canonical path', () => {
+        const { sent } = visit({
+            url: 'https://raddadband.com/?utm_content=hero+spot&email=fan%40example.com&utm_source=ig&fbclid=abc&utm_campaign=rockin%26roll&utm_medium=social&utm_term=secret#the-middle'
+        });
+        expect(payloads(sent)).toEqual([{
+            p: '/',
+            q: '?utm_source=ig&utm_medium=social&utm_campaign=rockin%26roll&utm_content=hero%20spot',
+            r: 'https://example.org'
+        }]);
+        const raw = sent.mock.calls.map(([url]) => String(url)).join('\n');
+        expect(raw).not.toMatch(/email|fbclid|utm_term|fan@|the-middle|secret/);
+        const campaign = new URLSearchParams(payloads(sent)[0].q);
+        expect(campaign.get('utm_source')).toBe('ig');
+        expect(campaign.get('utm_medium')).toBe('social');
+        expect(campaign.get('utm_campaign')).toBe('rockin&roll');
+        expect(campaign.get('utm_content')).toBe('hero spot');
+    });
+
+    it('reads campaign parameters that sit before a deep anchor', () => {
+        for (const hash of ['#the-middle', '#all-the-small-things', '#she', '#contact']) {
+            const { sent } = visit({
+                url: `https://raddadband.com/?utm_source=poster&token=session-secret&utm_medium=print${hash}`
+            });
+            expect(payloads(sent), hash).toEqual([{
+                p: '/',
+                q: '?utm_source=poster&utm_medium=print',
+                r: 'https://example.org'
+            }]);
+            expect(String(sent.mock.calls[0][0]), hash).not.toMatch(/session-secret|token|the-middle|all-the-small-things|#she|#contact/);
+        }
+    });
+
+    it('omits q when every parameter is outside the allowlist', () => {
+        const { sent } = visit({
+            url: 'https://raddadband.com/?fbclid=abc&email=fan%40example.com&utm_term=punk&gclid=1&ref=friend#contact'
+        });
+        expect(payloads(sent)).toEqual([{ p: '/', r: 'https://example.org' }]);
+        expect(String(sent.mock.calls[0][0])).not.toMatch(/fbclid|email|utm_term|gclid|ref=|fan@|friend|contact/);
+    });
+
+    it('keeps the first non-empty campaign value and ignores blank or broken parameters', () => {
+        const { sent } = visit({
+            url: 'https://raddadband.com/?utm_source=&utm_source=first&utm_source=second&utm_medium=%&utm_campaign=%20%20&utm_content=bio'
+        });
+        expect(payloads(sent)[0].q).toBe('?utm_source=first&utm_content=bio');
+    });
+
+    it('normalizes campaign names and attaches the same query to booking, performance, and Songbook events', () => {
+        const { sent, document } = visit({
+            url: 'https://raddadband.com/?UTM_Source=IG&Utm_Medium=Social&utm_campaign=Rockin&utm_content=Hero&email=fan%40example.com#contact'
+        });
+        document.querySelector('[data-analytics-action="booking-nav"]').click();
+        document.querySelector('[data-analytics-action="booking-email-click"]').click();
+        document.querySelector('[data-analytics-action="booking-call-click"]').click();
+        document.querySelector('#contact').dispatchEvent(new document.defaultView.Event('submit', { bubbles: true, cancelable: true }));
+        document.querySelector('#arcade-score').dispatchEvent(new document.defaultView.Event('submit', { bubbles: true, cancelable: true }));
+        document.querySelector('#linoleum span').click();
+        document.querySelector('[data-analytics-action="songbook-open"]').click();
+        document.querySelector('[data-analytics-action="wildflower-not-listed"]').click();
+        document.querySelector('[data-analytics-action="booking-email-click"]').click();
+        const query = '?utm_source=IG&utm_medium=Social&utm_campaign=Rockin&utm_content=Hero';
+        expect(payloads(sent).map(payload => payload.p)).toEqual([
+            '/', 'booking-nav', 'booking-email-click', 'booking-call-click', 'booking-inquiry-submit',
+            'wildflower-linoleum', 'songbook-open'
+        ]);
+        for (const payload of payloads(sent)) {
+            expect(payload.q).toBe(query);
+            expect(payload.p === '/' ? payload.r : payload.e).toBe(payload.p === '/' ? 'https://example.org' : '1');
+        }
+        expect(sent.mock.calls.map(([url]) => decodeURIComponent(String(url))).join('\n')).not.toMatch(/fan@example\.com|email=/);
+    });
+
+    it('keeps Songbook and Wildflower entry points, with booking taps separate from inquiries', () => {
+        const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+        const qr = readFileSync(new URL('../../qr/index.html', import.meta.url), 'utf8');
+        expect(home.match(/href="songbook\/"/g)).toHaveLength(3);
+        expect(home).not.toMatch(/rad-dad-songbook\.jeffstory007\.chatgpt\.site/);
+        for (const id of ['the-middle', 'all-the-small-things', 'she', 'linoleum', 'tomorrows-another-day']) {
+            expect(home, id).toContain(`id="${id}"`);
+            expect(home, id).toContain(`data-analytics-action="wildflower-${id}"`);
+            expect(qr, id).toContain(`id="${id}"`);
+            expect(qr, id).toContain(`data-analytics-action="wildflower-${id}"`);
+        }
+        expect(home).toContain('data-analytics-action="booking-nav"');
+        expect(home).toContain('data-analytics-action="booking-email-click"');
+        expect(home).toContain('data-analytics-action="booking-call-click"');
+        expect(home).toContain('data-analytics-action="songbook-open"');
+        expect(qr).toContain('data-analytics-action="booking-nav"');
+        expect(qr).not.toMatch(/href\s*=\s*["'](?:\/|(?:\.{1,2}\/)+)?songbook/i);
+    });
+
+    it('removes a stamped Songbook endpoint when building a preview', () => {
+        const html = '<html lang="en" data-rad-dad-analytics="https://rad-dad-test.goatcounter.com/count"><head></head>';
+        expect(stripRadDadAnalytics(html)).toBe('<html lang="en"><head></head>');
+        expect(stripRadDadAnalytics(html)).not.toContain('goatcounter');
     });
 
     it('skips previews, unapproved routes and browsers with Global Privacy Control enabled', () => {

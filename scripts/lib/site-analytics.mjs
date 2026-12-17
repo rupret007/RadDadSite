@@ -15,6 +15,20 @@ const arcadeConnectPolicy = "connect-src 'self'";
 
 export async function addRadDadAnalytics(clientRoot, origin) {
     if (!origin) return;
+    const songbookPath = join(clientRoot, 'songbook/index.html');
+    const songbook = await readFile(songbookPath, 'utf8');
+    // Preview fixtures reuse this helper with placeholder HTML. Only the real
+    // redirect page carries the Songbook host, and that page must be stamped.
+    if (songbook.includes('rad-dad-songbook.jeffstory007.chatgpt.site')) {
+        const stamped = songbook.replace(
+            '<html lang="en">',
+            `<html lang="en" data-rad-dad-analytics="${origin}/count">`
+        );
+        if (stamped === songbook || !stamped.includes(`data-rad-dad-analytics="${origin}/count"`)) {
+            throw new Error('Cannot stamp the Songbook redirect with the analytics endpoint.');
+        }
+        await writeFile(songbookPath, stamped);
+    }
     for (const file of ['index.html', 'qr/index.html', ...arcadePages]) {
         const path = join(clientRoot, file);
         const page = file === 'play/hub.html' ? '/play/' : `/${file.replace(/index\.html$/, '')}`;
@@ -33,5 +47,6 @@ export async function addRadDadAnalytics(clientRoot, origin) {
 export function stripRadDadAnalytics(html) {
     return html
         .replace(/<script\b[^>]+data-rad-dad-analytics="[^"]+"[^>]*><\/script>\s*/g, '')
+        .replace(/\sdata-rad-dad-analytics="[^"]+"/g, '')
         .replace(/connect-src 'self' https:\/\/[a-z0-9-]+\.goatcounter\.com;/g, `${arcadeConnectPolicy};`);
 }

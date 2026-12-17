@@ -6,18 +6,80 @@
     <title>Rad Dad | Songbook</title>
     <meta name="robots" content="noindex">
     <meta name="referrer" content="no-referrer">
-    <meta name="theme-color" content="#171410">
-    <meta http-equiv="refresh" content="0; url=https://rad-dad-songbook.jeffstory007.chatgpt.site/">
+    <meta name="theme-color" content="#09111a">
     <link rel="canonical" href="https://rad-dad-songbook.jeffstory007.chatgpt.site/">
     <script>
-        window.location.replace('https://rad-dad-songbook.jeffstory007.chatgpt.site/');
+        (function () {
+            var DEST = 'https://rad-dad-songbook.jeffstory007.chatgpt.site/';
+            var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+
+            // Keep in sync with site-analytics.js campaignQuery and Stalemate count.js.
+            function campaignQuery(search) {
+                search = search || '';
+                if (search.charAt(0) === '?') search = search.slice(1);
+                if (!search) return '';
+                var found = {};
+                var parts = search.split('&');
+                for (var i = 0; i < parts.length; i++) {
+                    if (!parts[i]) continue;
+                    var eq = parts[i].indexOf('=');
+                    var rawKey = eq === -1 ? parts[i] : parts[i].slice(0, eq);
+                    var rawVal = eq === -1 ? '' : parts[i].slice(eq + 1);
+                    var key, value;
+                    try {
+                        key = decodeURIComponent(rawKey.replace(/\+/g, ' ')).toLowerCase();
+                        value = decodeURIComponent(rawVal.replace(/\+/g, ' ')).trim();
+                    } catch (err) { continue; }
+                    if (PARAMS.indexOf(key) < 0 || found[key] || !value) continue;
+                    found[key] = value;
+                }
+                var query = [];
+                for (var j = 0; j < PARAMS.length; j++) {
+                    if (found[PARAMS[j]]) query.push(encodeURIComponent(PARAMS[j]) + '=' + encodeURIComponent(found[PARAMS[j]]));
+                }
+                return query.length ? '?' + query.join('&') : '';
+            }
+
+            var campaign = campaignQuery(location.search || '');
+            var url = DEST + campaign;
+            document.write('<meta http-equiv="refresh" content="0; url=' + url.replace(/&/g, '&amp;') + '">');
+            var endpoint = document.documentElement.getAttribute('data-rad-dad-analytics');
+            var sameOrigin = false;
+            try {
+                sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin;
+            } catch (err) { sameOrigin = false; }
+            if (endpoint && !sameOrigin && location.origin === 'https://raddadband.com' && window.top === window
+                && !navigator.webdriver && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1') {
+                try {
+                    var count = new URL(endpoint);
+                    count.searchParams.set('p', 'songbook-open');
+                    count.searchParams.set('e', '1');
+                    if (campaign) count.searchParams.set('q', campaign);
+                    fetch(count, {
+                        mode: 'no-cors',
+                        credentials: 'omit',
+                        cache: 'no-store',
+                        referrerPolicy: 'no-referrer',
+                        keepalive: true
+                    }).catch(function () { /* Analytics can be blocked without stopping the redirect. */ });
+                } catch (err) { /* A bad endpoint must not trap the visitor on this page. */ }
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                var link = document.querySelector('[data-songbook-continue]');
+                if (link) link.setAttribute('href', url);
+            });
+            location.replace(url);
+        }());
     </script>
+    <noscript>
+        <meta http-equiv="refresh" content="0; url=https://rad-dad-songbook.jeffstory007.chatgpt.site/">
+    </noscript>
     <style>
         :root {
             color-scheme: dark;
             font-family: Arial, sans-serif;
-            background: #171410;
-            color: #f4f0e6;
+            background: #09111a;
+            color: #f3f2ee;
         }
 
         body {
@@ -46,7 +108,7 @@
 <body>
     <main>
         <p>Opening the Rad Dad Songbook.</p>
-        <a href="https://rad-dad-songbook.jeffstory007.chatgpt.site/">Continue to the Songbook</a>
+        <a data-songbook-continue href="https://rad-dad-songbook.jeffstory007.chatgpt.site/">Continue to the Songbook</a>
     </main>
 </body>
 </html>

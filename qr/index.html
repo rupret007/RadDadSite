@@ -58,7 +58,7 @@
                 <span class="brand__text"><strong>Rad Dad</strong><small>DFW cover band</small></span>
             </a>
             <nav class="site-nav" aria-label="Primary navigation">
-                <a href="#song">Listen</a><a href="#wildflower">Watch</a><a href="../play/">Arcade</a><a href="../#contact">Book</a>
+                <a href="#song">Listen</a><a href="#wildflower">Watch</a><a href="../play/">Arcade</a><a href="../#contact" data-analytics-action="booking-nav">Book</a>
             </nav>
             <nav class="header-socials" aria-label="Rad Dad social media">
                 <a class="header-socials__link" href="https://www.instagram.com/rad.dad.band/" target="_blank" rel="noopener noreferrer" aria-label="Rad Dad on Instagram (opens in a new tab)" title="Instagram">
@@ -133,7 +133,7 @@
                 <p class="watch-section__tapes" id="live-tapes" tabindex="-1">Live from Wildflower</p>
 
                 <div class="video-grid">
-                    <a class="live-card video-card video-card--featured" href="https://www.youtube.com/watch?v=4ReFoSZHL7o" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform Tomorrow’s Another Day by MxPx live at Wildflower Festival on YouTube (opens in a new tab)">
+                    <a id="tomorrows-another-day" class="live-card video-card video-card--featured" data-analytics-action="wildflower-tomorrows-another-day" href="https://www.youtube.com/watch?v=4ReFoSZHL7o" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform Tomorrow’s Another Day by MxPx live at Wildflower Festival on YouTube (opens in a new tab)">
                         <figure>
                             <div class="video-card__image">
                                 <img src="https://img.youtube.com/vi/4ReFoSZHL7o/maxresdefault.jpg" alt="Rad Dad performing Tomorrow’s Another Day by MxPx live at Wildflower Festival" width="1280" height="720" loading="lazy" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/4ReFoSZHL7o/hqdefault.jpg'">
@@ -147,7 +147,7 @@
                         </figure>
                     </a>
 
-                    <a class="live-card video-card video-card--spotlight" data-inline-video href="https://www.youtube.com/watch?v=9Re_0wjIbfQ" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform All the Small Things by blink-182 on YouTube (opens in a new tab)">
+                    <a id="all-the-small-things" class="live-card video-card video-card--spotlight" data-inline-video data-analytics-action="wildflower-all-the-small-things" href="https://www.youtube.com/watch?v=9Re_0wjIbfQ" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform All the Small Things by blink-182 on YouTube (opens in a new tab)">
                         <figure>
                             <div class="video-card__image">
                                 <img src="https://img.youtube.com/vi/9Re_0wjIbfQ/maxresdefault.jpg" alt="Rad Dad performing All the Small Things by blink-182" width="1280" height="720" loading="lazy" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/9Re_0wjIbfQ/hqdefault.jpg'">
@@ -161,7 +161,7 @@
                         </figure>
                     </a>
 
-                    <a class="live-card video-card video-card--spotlight" data-inline-video href="https://www.youtube.com/watch?v=GCy4nHIqV5k" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform She by Green Day live at Wildflower Festival on YouTube (opens in a new tab)">
+                    <a id="she" class="live-card video-card video-card--spotlight" data-inline-video data-analytics-action="wildflower-she" href="https://www.youtube.com/watch?v=GCy4nHIqV5k" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform She by Green Day live at Wildflower Festival on YouTube (opens in a new tab)">
                         <figure>
                             <div class="video-card__image">
                                 <img src="../assets/wildflower-she-green-day.webp" srcset="../assets/wildflower-she-green-day-768.webp 768w, ../assets/wildflower-she-green-day.webp 1280w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) calc(50vw - 36px), 370px" alt="Rad Dad performing She by Green Day live at Wildflower Festival" width="1280" height="720" loading="lazy">
@@ -175,7 +175,7 @@
                         </figure>
                     </a>
 
-                    <a class="live-card video-card video-card--spotlight" data-inline-video href="https://www.youtube.com/watch?v=iMrxzCQ7lVs" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform The Middle by Jimmy Eat World live at Wildflower Festival on YouTube (opens in a new tab)">
+                    <a id="the-middle" class="live-card video-card video-card--spotlight" data-inline-video data-analytics-action="wildflower-the-middle" href="https://www.youtube.com/watch?v=iMrxzCQ7lVs" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform The Middle by Jimmy Eat World live at Wildflower Festival on YouTube (opens in a new tab)">
                         <figure>
                             <div class="video-card__image">
                                 <img src="../assets/the-middle-jimmy-eat-world-thumbnail.webp" srcset="../assets/the-middle-jimmy-eat-world-thumbnail-768.webp 768w, ../assets/the-middle-jimmy-eat-world-thumbnail.webp 1280w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) calc(50vw - 36px), 370px" alt="Rad Dad’s The Middle by Jimmy Eat World full band cover" width="1280" height="720" loading="lazy">
@@ -189,7 +189,7 @@
                         </figure>
                     </a>
 
-                    <a class="live-card video-card video-card--secondary" href="https://www.youtube.com/watch?v=e9mR2sgnJ00" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform Linoleum by NOFX live at Wildflower Festival on YouTube (opens in a new tab)">
+                    <a id="linoleum" class="live-card video-card video-card--secondary" data-analytics-action="wildflower-linoleum" href="https://www.youtube.com/watch?v=e9mR2sgnJ00" target="_blank" rel="noopener noreferrer" aria-label="Watch Rad Dad perform Linoleum by NOFX live at Wildflower Festival on YouTube (opens in a new tab)">
                         <figure>
                             <div class="video-card__image">
                                 <img src="https://img.youtube.com/vi/e9mR2sgnJ00/maxresdefault.jpg" alt="Rad Dad performing Linoleum by NOFX live at Wildflower Festival" width="1280" height="720" loading="lazy" onerror="this.onerror=null;this.src='https://img.youtube.com/vi/e9mR2sgnJ00/hqdefault.jpg'">
@@ -211,7 +211,7 @@
                 </p>
             </div>
         </section>
-<section class="content-section qr-follow" id="follow" aria-labelledby="follow-title" tabindex="-1"><div class="page-shell"><p class="section-kicker">Stay loud</p><h2 id="follow-title">Follow Rad Dad.</h2><nav class="social-nav" aria-label="Follow Rad Dad"><a href="https://www.instagram.com/rad.dad.band/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.facebook.com/people/Rad-Dad/61581475409339/" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.youtube.com/@RadDadBand" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></nav><p class="band-hero__actions"><a class="text-link" id="join-show" href="../#join-show">Past shows <span aria-hidden="true">→</span></a><a class="text-link" href="../#contact">Booking inquiries <span aria-hidden="true">→</span></a></p></div></section>
+<section class="content-section qr-follow" id="follow" aria-labelledby="follow-title" tabindex="-1"><div class="page-shell"><p class="section-kicker">Stay loud</p><h2 id="follow-title">Follow Rad Dad.</h2><nav class="social-nav" aria-label="Follow Rad Dad"><a href="https://www.instagram.com/rad.dad.band/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.facebook.com/people/Rad-Dad/61581475409339/" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.youtube.com/@RadDadBand" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></nav><p class="band-hero__actions"><a class="text-link" id="join-show" href="../#join-show">Past shows <span aria-hidden="true">→</span></a><a class="text-link" href="../#contact" data-analytics-action="booking-nav">Booking inquiries <span aria-hidden="true">→</span></a></p></div></section>
 </main>
 <dialog class="video-dialog" id="live-video-dialog" aria-labelledby="live-video-title">
         <div class="video-dialog__panel">
@@ -246,7 +246,7 @@
                 </a>
             </footer>
         </div>
-    </dialog><footer class="site-footer"><div class="page-shell footer-layout"><p><strong>Rad Dad</strong> · DFW cover band</p><nav aria-label="Footer navigation"><a href="../">Band homepage</a><a href="../#contact">Booking</a><a href="#top">Back to top ↑</a></nav><div class="band-share"><button class="share-button" data-share-band type="button" hidden>Share Rad Dad</button><p data-share-status role="status" aria-live="polite"></p><div data-share-fallback hidden><label for="band-share-url">Band website</label><input id="band-share-url" readonly value="https://raddadband.com/"><button class="share-button" data-copy-band type="button">Copy link</button><p>Or select and copy the website address.</p></div></div></div></footer>
+    </dialog><footer class="site-footer"><div class="page-shell footer-layout"><p><strong>Rad Dad</strong> · DFW cover band</p><nav aria-label="Footer navigation"><a href="../">Band homepage</a><a href="../#contact" data-analytics-action="booking-nav">Booking</a><a href="#top">Back to top ↑</a></nav><div class="band-share"><button class="share-button" data-share-band type="button" hidden>Share Rad Dad</button><p data-share-status role="status" aria-live="polite"></p><div data-share-fallback hidden><label for="band-share-url">Band website</label><input id="band-share-url" readonly value="https://raddadband.com/"><button class="share-button" data-copy-band type="button">Copy link</button><p>Or select and copy the website address.</p></div></div></div></footer>
     <script src="../live-video.js?v=cf8820fc0a298fb7" defer></script>
     <script src="../script.js?v=ec18b568cec8a1eb" defer></script>
 </body></html>

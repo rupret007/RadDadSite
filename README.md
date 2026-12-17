@@ -5,7 +5,8 @@ This repository contains the public Rad Dad site at [raddadband.com](https://rad
 
 ## Current public surfaces
 
-- `/`: band introduction and featured live cover, “Do your homework” videos, arcade, covered artists, band members, a Taylor Swift cover recording, dated history, direct booking and social links.
+- `/`: band introduction and featured live cover, “Do your homework” videos, arcade, covered artists, band members, a Taylor Swift cover recording, dated history, direct booking, the Songbook, and social links.
+- `/songbook/`: opens the repertoire Songbook (learning queue, suggestions, and past setlists). Allowlisted campaign parameters are kept on that redirect. Other query parameters and the fragment are removed.
 - `/#hang-out`: links to the shared Hang Out lobby and to the multiplayer game picker. Both entrances carry `via=rad-dad` so visitors can return to Rad Dad.
 - `/play/`: Rad Dad Arcade, with nine solo games, local records, optional sound effects and a route back to the band. The multiplayer link opens the shared game picker directly.
 - `/qr/`: music-first landing page with accurate cover credits, the same five live-video destinations, follow links and a path back to the main booking section.
@@ -47,16 +48,28 @@ Analytics are off until a separate Rad Dad [GoatCounter](https://www.goatcounter
 site is set up. To enable it in the regular production package, set the public site
 code as the GitHub repository variable `RAD_DAD_GOATCOUNTER_SITE`, or pass that
 environment variable to `npm run build:production` for a manual package. Leave
-it unset to build with analytics off. The script runs only at
-`https://raddadband.com` on the homepage, QR landing page and Arcade.
+it unset to build with analytics off. The checked-in workflow
+(`.github/workflows/test.yml`) passes that repository variable only when the
+ref is `main`. It is not committed, and it is not a GitHub Pages secret.
+Pull request builds leave it empty, so those artifacts ship with analytics off.
+The script runs only at `https://raddadband.com` on the homepage, QR landing
+page and Arcade. A configured production build also stamps the Songbook
+redirect with the count endpoint so a direct visit can record `songbook-open`
+before leaving. Same-origin clicks are counted on the page that was clicked
+instead, so one visit is not counted twice.
 
 GoatCounter shows traffic trends, visited pages, referring sites and estimated
-visitor countries. Rad Dad also sends fixed button-click counts for Hang Out,
-Arcade, music and booking. The engagement events count how many visits reached
-30 seconds, two minutes or five minutes of visible time on a page. They exclude
-time in hidden tabs and do not represent an average visit length. The site sends
-no query strings, URL fragments, full referrer paths, contact details or visitor
-identifiers. GoatCounter's [privacy policy](https://www.goatcounter.com/help/privacy)
+visitor countries. Rad Dad also sends fixed counts for Hang Out, Arcade, music,
+Wildflower performance plays, Songbook opens, and booking. A booking navigation
+tap (`booking-nav`) is separate from an inquiry (`booking-email-click`,
+`booking-call-click`, or `booking-inquiry-submit` for a contact form). The
+engagement events count how many visits reached 30 seconds, two minutes or five
+minutes of visible time on a page. They exclude time in hidden tabs and do not
+represent an average visit length. Page paths stay canonical. Fragments such as
+`#the-middle` and `#contact` are not sent. Only `utm_source`, `utm_medium`,
+`utm_campaign`, and `utm_content` are forwarded on GoatCounter's `q` parameter,
+in that order. Every other query parameter, including click ids and addresses,
+is dropped in the browser. GoatCounter's [privacy policy](https://www.goatcounter.com/help/privacy)
 explains how it handles network addresses. Production origin access logs are
 managed separately through the server's existing operator workflow.
 

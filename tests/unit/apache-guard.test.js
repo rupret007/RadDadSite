@@ -63,7 +63,7 @@ describe('legacy Apache root mirror source boundary', () => {
     });
 });
 
-describe('unlisted Rad Dad Songbook shortcut', () => {
+describe('Rad Dad Songbook shortcut', () => {
     it('temporarily redirects only the plain shortcut paths to the clean Songbook URL', () => {
         expect(directives.slice(boundary.length)).toEqual([
             `<If "%{QUERY_STRING} == ''">`,
@@ -72,8 +72,11 @@ describe('unlisted Rad Dad Songbook shortcut', () => {
         ]);
     });
 
-    it('stays off the other public pages', async () => {
-        for (const path of CLIENT_SOURCE_PATHS.filter(path => path.endsWith('.html') && path !== 'songbook/index.html')) {
+    it('is linked from the homepage and stays off the other public pages', async () => {
+        const home = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+        expect(home).toMatch(/href="songbook\/"/);
+        expect(home).not.toMatch(/raddadband\.com\/songbook|rad-dad-songbook\.jeffstory007\.chatgpt\.site/);
+        for (const path of CLIENT_SOURCE_PATHS.filter(path => path.endsWith('.html') && path !== 'songbook/index.html' && path !== 'index.html')) {
             const html = await readFile(new URL('../../' + path, import.meta.url), 'utf8');
             expect(html, path).not.toMatch(/raddadband\.com\/songbook|rad-dad-songbook\.jeffstory007\.chatgpt\.site|href\s*=\s*["'](?:\/|(?:\.{1,2}\/)+)?songbook(?:[/"'?#])/i);
         }
