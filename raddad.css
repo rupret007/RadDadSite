@@ -169,7 +169,8 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     .hangout-card__choice { grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); align-items:center; padding:7px; }
 }
 @media (max-width: 360px) {
-    .hangout-card { gap:.65rem; }
+    .hangout-card { gap:.65rem; padding-block:.75rem; }
+    .hangout-card__copy > p:last-child { margin-top:.5rem; }
     .hangout-card__actions { gap:6px; }
 }
 .home-page .arcade-section { position:relative; background:var(--blue); color:var(--ink); border-block:3px solid var(--ink); padding-bottom:64px; }
