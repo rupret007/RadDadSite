@@ -1195,3 +1195,10 @@ body.turdomania #board .tile.isolated:not(.hot)::after {
     box-shadow: inset 0 1px 0 white, inset 0 -3px 0 #16765c, 0 3px 8px #001a17aa;
   }
 }
+
+@media (hover: hover) and (forced-colors: none) {
+  body.arcade[data-arcade-game="turdrummy"] .pile .pile-draw:enabled:hover {
+    background: #8affce18;
+    box-shadow: inset 0 0 0 2px #afffe3;
+  }
+}
