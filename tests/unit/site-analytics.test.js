@@ -15,7 +15,10 @@ function visit({
     page = '/',
     referrer = 'https://example.org/path?secret=private#invite',
     visible = true,
-    privacy = false
+    privacy = false,
+    webdriver = false,
+    doNotTrack = '0',
+    blocked = false
 } = {}) {
     const { window } = new JSDOM(`
         <script data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>
@@ -34,12 +37,17 @@ function visit({
     windows.push(window);
     const { document, performance } = window;
     const sent = vi.fn().mockResolvedValue({});
+    if (blocked) sent.mockImplementation(() => { throw new Error('Blocked'); });
     window.fetch = sent;
     Object.defineProperties(document, {
         currentScript: { value: document.querySelector('script') },
         visibilityState: { get: () => visible ? 'visible' : 'hidden' }
     });
-    Object.defineProperty(window.navigator, 'globalPrivacyControl', { value: privacy });
+    Object.defineProperties(window.navigator, {
+        globalPrivacyControl: { value: privacy },
+        webdriver: { value: webdriver },
+        doNotTrack: { value: doNotTrack }
+    });
     let time = 0;
     let timer;
     vi.spyOn(performance, 'now').mockImplementation(() => time);
@@ -69,8 +77,70 @@ describe('Rad Dad traffic reporting', () => {
         expect(radDadAnalyticsOrigin(undefined)).toBe('');
         expect(radDadAnalyticsOrigin('')).toBe('');
         expect(radDadAnalyticsOrigin('rad-dad-test')).toBe(origin);
-        for (const site of ['stalemate', 'a.invalid', 'https://rad-dad-test.goatcounter.com', 'test\" onerror=\"x', '-bad']) {
+        for (const site of ['stalemate', 'stalemateband', 'a.invalid', 'https://rad-dad-test.goatcounter.com', 'test\" onerror=\"x', '-bad']) {
             expect(() => radDadAnalyticsOrigin(site)).toThrow('separate Rad Dad GoatCounter');
+        }
+    });
+
+    it.each(['raddadband.com', 'www.raddadband.com'])('tracks canonical paths and keeps both aliases internal on %s', host => {
+        for (const [path, page] of [['/', '/'], ['/index.html', '/'], ['/qr/', '/qr/'],
+            ['/qr/index.html', '/qr/'], ['/play/index.html', '/play/'], ['/play/chess.html', '/play/chess.html']]) {
+            for (const source of ['raddadband.com', 'www.raddadband.com']) {
+                const { sent } = visit({
+                    url: `https://${host}${path}?utm_source=instagram&utm_medium=bio&fbclid=private#contact`,
+                    referrer: `https://${source}/?private=1`, page
+                });
+                expect(payloads(sent)).toEqual([{ p: page, q: '?utm_source=instagram&utm_medium=bio' }]);
+            }
+        }
+    });
+
+    it('keeps one set of listeners and the landing campaign across history changes and page restores', () => {
+        const { sent, document, advance } = visit({ url: 'https://www.raddadband.com/?utm_campaign=rd_bio' });
+        const win = document.defaultView;
+        win.eval(script);
+        win.history.replaceState(null, '', '/?utm_campaign=other#contact');
+        win.dispatchEvent(new win.Event('pagehide'));
+        win.dispatchEvent(new win.Event('pageshow'));
+        document.querySelector('span').click();
+        advance(30000);
+        expect(payloads(sent)).toEqual([
+            { p: '/', r: 'https://example.org', q: '?utm_campaign=rd_bio' },
+            { p: 'hangout-open', e: '1', q: '?utm_campaign=rd_bio' },
+            { p: 'engagement-home-30s', e: '1', q: '?utm_campaign=rd_bio' }
+        ]);
+    });
+
+    it('discards malformed referrals and tolerates a synchronously blocked collector', () => {
+        const { document, setVisible, sent, advance } = visit({ visible: false, blocked: true });
+        Object.defineProperty(document, 'referrer', { value: 'not a URL' });
+        setVisible(true);
+        advance(30000);
+        expect(payloads(sent)).toEqual([{ p: '/' }, { p: 'engagement-home-30s', e: '1' }]);
+    });
+
+    it('filters private or oversized values inside allowed keys and accepts a later safe value', () => {
+        for (const rejected of ['fan@example.org', 'https://example.org/private', '//host/path', 'a\nb', 'promo\n', '  //host/path', 'x'.repeat(129)]) {
+            const { sent } = visit({ url: 'https://www.raddadband.com/?utm_source=' +
+                encodeURIComponent(rejected) + '&utm_source=ig&utm_content=' + encodeURIComponent(rejected) });
+            expect(payloads(sent)[0].q).toBe('?utm_source=ig');
+        }
+    });
+
+    it('tags every Arcade and Hang Out entry on home and QR without tracking the rules link', () => {
+        for (const file of ['index.html', 'qr/index.html']) {
+            const html = readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+            const { window } = new JSDOM(html, { url: 'https://www.raddadband.com/' + file });
+            windows.push(window);
+            const links = [...window.document.links];
+            const arcade = links.filter(a => a.pathname.startsWith('/play/'));
+            const hangout = links.filter(a => a.hostname === 'stalemate-hangout-demo.jeffstory007.workers.dev');
+            expect(arcade.length).toBeGreaterThan(0);
+            expect(hangout.length).toBeGreaterThan(0);
+            for (const a of arcade) expect(a.dataset.analyticsAction, a.href).toBe('arcade-open');
+            for (const a of hangout) {
+                expect(a.dataset.analyticsAction, a.href).toBe(a.pathname === '/beta/privacy' ? undefined : 'hangout-open');
+            }
         }
     });
 
@@ -103,7 +173,7 @@ describe('Rad Dad traffic reporting', () => {
     });
 
     it('counts visible time once per milestone and pauses for hidden tabs', () => {
-        const { sent, advance, setVisible } = visit({ url: 'https://raddadband.com/play/hub.html', page: '/play/', visible: false });
+        const { sent, advance, setVisible } = visit({ url: 'https://raddadband.com/play/index.html', page: '/play/', visible: false });
         expect(sent).not.toHaveBeenCalled();
         advance(600_000);
         setVisible(true);
@@ -228,6 +298,14 @@ describe('Rad Dad traffic reporting', () => {
             { url: 'https://rad-dad-design-preview.jeffstory007.chatgpt.site/' },
             { url: 'https://raddadband.com/private/example' },
             { url: 'https://raddadband.com/tap/' },
+            { url: 'https://www.raddadband.com.evil.example/' },
+            { url: 'https://preview.raddadband.com/' },
+            { url: 'http://www.raddadband.com/' },
+            { url: 'https://raddadband.com:8443/' },
+            { url: 'https://raddadband.com/play/hub.html', page: '/play/hub.html' },
+            { url: 'https://www.raddadband.com/', webdriver: true },
+            { url: 'https://www.raddadband.com/', doNotTrack: '1' },
+            { url: 'https://www.raddadband.com/', privacy: true },
             { privacy: true }
         ]) expect(visit(config).sent).not.toHaveBeenCalled();
     });

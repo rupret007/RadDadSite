@@ -3,11 +3,20 @@
     const script = document.currentScript;
     const endpoint = script?.dataset.radDadAnalytics;
     const page = script?.dataset.page;
+    const productionOrigins = new Set(['https://raddadband.com', 'https://www.raddadband.com']);
     const pathname = location.pathname;
-    const canonicalPage = pathname === '/play/hub.html' ? '/play/' : pathname.replace(/\/index\.html$/, '/');
-    if (!endpoint || !page || canonicalPage !== page || location.origin !== 'https://raddadband.com'
+    const canonicalPage = pathname.replace(/\/index\.html$/, '/');
+    if (!endpoint || !page || canonicalPage !== page || pathname === '/play/hub.html'
+        || !productionOrigins.has(location.origin) || typeof fetch !== 'function'
         || window.top !== window || navigator.webdriver || navigator.globalPrivacyControl === true
         || navigator.doNotTrack === '1') return;
+
+    let collector;
+    try { collector = new URL(endpoint); } catch { return; }
+
+    // A duplicated embed must not register a second set of listeners or timers.
+    if (document.documentElement.hasAttribute('data-rad-dad-counting')) return;
+    document.documentElement.setAttribute('data-rad-dad-counting', '');
 
     // GoatCounter records campaigns from the count endpoint's q parameter.
     // Keep the page path canonical and forward only these parameters so
@@ -29,12 +38,14 @@
             let value;
             try {
                 key = decodeURIComponent(rawKey.replace(/\+/g, ' ')).toLowerCase();
-                value = decodeURIComponent(rawVal.replace(/\+/g, ' ')).trim();
+                value = decodeURIComponent(rawVal.replace(/\+/g, ' '));
             } catch {
                 continue;
             }
-            if (!campaignParams.includes(key) || found[key] || !value) continue;
-            found[key] = value;
+            if (!campaignParams.includes(key) || found[key] || !value.trim()) continue;
+            // Reject accidental emails, URLs and control characters even in allowed keys.
+            if (value.length > 128 || /[@\x00-\x1f\x7f]|:\/\/|^\s*\/\//.test(value)) continue;
+            found[key] = value.trim();
         }
         const query = campaignParams
             .filter(key => found[key])
@@ -42,26 +53,30 @@
         return query.length ? `?${query.join('&')}` : '';
     }
 
+    // Pin attribution to the landing URL even if a player changes history.
+    const campaign = campaignQuery();
     function send(path, { event = false, referrer = '' } = {}) {
-        const url = new URL(endpoint);
+        const url = new URL(collector);
         url.searchParams.set('p', path);
-        const campaign = campaignQuery();
         if (campaign) url.searchParams.set('q', campaign);
         if (event) url.searchParams.set('e', '1');
         if (referrer) url.searchParams.set('r', referrer);
-        fetch(url, {
-            mode: 'no-cors',
-            credentials: 'omit',
-            cache: 'no-store',
-            referrerPolicy: 'no-referrer',
-            keepalive: true
-        }).catch(() => { /* Analytics can be blocked without affecting the site. */ });
+        try {
+            fetch(url, {
+                mode: 'no-cors',
+                credentials: 'omit',
+                cache: 'no-store',
+                referrerPolicy: 'no-referrer',
+                keepalive: true
+            }).catch(() => { /* A blocked request must not affect the page. */ });
+        } catch { /* Some privacy tools throw synchronously. */ }
     }
 
     function referrerOrigin() {
         if (!document.referrer) return '';
-        const referrer = new URL(document.referrer);
-        if (!['https:', 'http:'].includes(referrer.protocol) || referrer.origin === location.origin) return '';
+        let referrer;
+        try { referrer = new URL(document.referrer); } catch { return ''; }
+        if (!['https:', 'http:'].includes(referrer.protocol) || productionOrigins.has(referrer.origin)) return '';
         const host = referrer.hostname.replace(/\.$/, '');
         // Rehearsal links can come directly from a phone, a LAN mixer, or a private tailnet device.
         if (!host.includes('.') || host.includes(':') || /^[\d.]+$/.test(host)
