@@ -33,7 +33,7 @@ On the Apache mirror, requests for `/songbook` or `/songbook/` with an
 empty query return a temporary HTTP 302 to the hosted Songbook. Requests with
 a query use the static shortcut page, which opens the clean Songbook URL. The
 static page is also included in the clean client artifact and GitHub Pages.
-The shortcut stays out of public site navigation.
+The homepage links to this local `/songbook/` shortcut from the hero, the covers paths, and the footer. The primary header stays on the existing section links so the phone layout does not grow. Other public pages still omit it. The shortcut page keeps only `utm_source`, `utm_medium`, `utm_campaign`, and `utm_content` on the outbound URL and drops every other query parameter and the fragment. With JavaScript disabled, the noscript refresh still opens the clean Songbook URL.
 
 After publishing, check the status and location for both plain paths on
 `raddadband.com`, then open the Songbook in a signed-out browser. Check the

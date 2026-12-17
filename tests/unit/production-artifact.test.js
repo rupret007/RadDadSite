@@ -199,7 +199,10 @@ describe('production artifact generation', () => {
                 expect(html).not.toContain('*.goatcounter.com');
             }
         }
-        for (const file of ['tap/index.html', 'nfc/index.html', 'songbook/index.html', 'play/assets/chess/credits.html']) {
+        const songbook = await readFile(join(artifactRoot, 'songbook/index.html'), 'utf8');
+        expect(songbook).toContain(`data-rad-dad-analytics="${origin}/count"`);
+        expect(songbook).not.toContain('src="/site-analytics.js"');
+        for (const file of ['tap/index.html', 'nfc/index.html', 'play/assets/chess/credits.html']) {
             expect(await readFile(join(artifactRoot, file), 'utf8')).not.toContain(origin);
         }
         await expect(readFile(join(artifactRoot, 'private/index.html'))).rejects.toThrow();
