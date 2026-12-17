@@ -2415,7 +2415,7 @@
 <link rel="stylesheet" href="assets/mobile-fit.css?v=1e9917b41ee775b0">
 <script src="assets/mobile-fit.js?v=ac737d011946da8c" defer></script>
 <link rel="stylesheet" href="assets/suite-progress.css?v=90d3f1fc3aa82512">
-<link rel="stylesheet" href="assets/solo-play-finish.css?v=15f6aaec76ec20e5">
+<link rel="stylesheet" href="assets/solo-play-finish.css?v=6de978db3685ed9a">
 <style>
 /* The topbar already leaves room for the Hub button. Give the table and
    player hand the full width below it. */
@@ -2674,10 +2674,12 @@ body.arcade[data-arcade-game="turdrummy"] .table-stage[data-action="discard"] #d
         </div>
         <div class="piles">
           <div class="pile" id="stockWell">
+            <button type="button" class="pile-draw" id="stockTap" aria-label="Draw from stock pile" disabled></button>
             <h2>Stock</h2>
             <div class="pile-body" id="stockPile" role="group" aria-label="Stock pile"></div>
           </div>
           <div class="pile" id="discardWell">
+            <button type="button" class="pile-draw" id="discardTap" aria-label="Take top discard" disabled></button>
             <h2>Discard Top</h2>
             <div class="pile-body" id="discardPile" role="group" aria-label="Discard pile"></div>
           </div>
@@ -3368,7 +3370,9 @@ body.arcade[data-arcade-game="turdrummy"] .table-stage[data-action="discard"] #d
       turnMeta: document.getElementById("turnMeta"),
       selectionMeta: document.getElementById("selectionMeta"),
       opponentCards: document.getElementById("opponentCards"),
+      stockTap: document.getElementById("stockTap"),
       stockPile: document.getElementById("stockPile"),
+      discardTap: document.getElementById("discardTap"),
       discardPile: document.getElementById("discardPile"),
       messageBox: document.getElementById("messageBox"),
       playerHand: document.getElementById("playerHand"),
@@ -4024,6 +4028,8 @@ body.arcade[data-arcade-game="turdrummy"] .table-stage[data-action="discard"] #d
 
       el.drawStockBtn.disabled = !canDraw;
       el.drawDiscardBtn.disabled = !canDraw || state.discard.length === 0;
+      el.stockTap.disabled = el.drawStockBtn.disabled;
+      el.discardTap.disabled = el.drawDiscardBtn.disabled;
       el.discardBtn.disabled = !canDiscard || !selected || sameAsTakenDiscard;
       el.knockBtn.disabled = !canDiscard || !selected || sameAsTakenDiscard || !selectedAnalysis ||
         selectedAnalysis.deadwoodScore > TURDRUMMY_BALANCE.knockLimit;
@@ -4639,7 +4645,9 @@ body.arcade[data-arcade-game="turdrummy"] .table-stage[data-action="discard"] #d
         selectCard(target.dataset.cardId);
       });
 
+      el.stockTap.addEventListener("click", () => el.drawStockBtn.click());
       el.drawStockBtn.addEventListener("click", playerDrawFromStock);
+      el.discardTap.addEventListener("click", () => el.drawDiscardBtn.click());
       el.drawDiscardBtn.addEventListener("click", playerDrawFromDiscard);
       el.discardBtn.addEventListener("click", playerDiscardSelected);
       el.knockBtn.addEventListener("click", () => playerKnockOrGin(false));
