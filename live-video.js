@@ -150,10 +150,15 @@
         // Keep the HTML's YouTube name until its in-page action is available.
         // The href and target remain intact for no-JS and modified clicks.
         if (initialVideo && canOpenInlineVideo()) {
-            card.setAttribute('aria-label', `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`);
+            // The featured hero repeats a clip from the grid; give it its own
+            // name so assistive technology can tell the two actions apart.
+            const featured = card.matches('.hero-performance');
+            card.setAttribute('aria-label', featured
+                ? `Play the featured video: Rad Dad performing ${initialVideo.title} live here (opens video player)`
+                : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`);
             card.setAttribute('aria-haspopup', 'dialog');
             const action = card.querySelector('[data-inline-video-action]');
-            if (action) action.textContent = 'Watch here ▶';
+            if (action) action.textContent = featured ? 'Play here ▶' : 'Watch here ▶';
         }
 
         card.addEventListener('click', (event) => {

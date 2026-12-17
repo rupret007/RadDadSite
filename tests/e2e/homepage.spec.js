@@ -288,6 +288,10 @@ for (const [width, height] of [[320, 568], [361, 667], [375, 667], [390, 844]]) 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
+    const poster = page.locator('.hero-performance__image');
+    await expect(poster).toBeInViewport({ ratio: 1 });
+    const image = await poster.boundingBox();
+    expect(image.y + image.height / 2).toBeLessThanOrEqual(620);
     const spotlight = page.getByRole('region', { name: 'Hang Out & Arcade' });
     const boxes = [];
     for (const label of ['Multiplayer', 'Play solo', 'Join Hang Out']) {
@@ -390,6 +394,8 @@ test('Rad Dad homepage keeps keyboard focus on Play options during slow startup'
         await expect(page.locator('.band-hero__actions a[href="#watch"]')).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(page.locator('.band-hero__actions a[href="#contact"]')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.hero-performance')).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(multiplayer).toBeFocused();
     } finally {

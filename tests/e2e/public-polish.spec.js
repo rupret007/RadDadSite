@@ -115,7 +115,9 @@ for (const path of ['/', '/qr/']) {
             const href = await link.getAttribute('href');
             if (STORY_OF_US_LINK.test(href)) continue;
             if (await link.getAttribute('data-inline-video') !== null) {
-                await expect(link).toHaveAccessibleName(/^Watch Rad Dad perform .+ here \(opens video player\)$/);
+                if (await link.evaluate(node => node.matches('.hero-performance'))) {
+                    await expect(link).toHaveAccessibleName('Play the featured video: Rad Dad performing The Middle live here (opens video player)');
+                } else await expect(link).toHaveAccessibleName(/^Watch Rad Dad perform .+ here \(opens video player\)$/);
                 await expect(link).not.toHaveAccessibleName(/opens in a new tab/);
                 await expect(link).toHaveAttribute('aria-haspopup', 'dialog');
                 continue;
