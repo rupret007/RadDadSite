@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet" media="print" data-optional-fonts>
-    <link rel="stylesheet" href="styles.css?v=910c4f011aa188d4">
+    <link rel="stylesheet" href="styles.css?v=0f557e4023b874ca">
     <link rel="stylesheet" href="qr/styles.css?v=03542f9077ab1b59">
     <link rel="stylesheet" href="raddad.css?v=50960f526ab67eda">
     <script type="application/ld+json">{
@@ -384,13 +384,28 @@
         <article class="show-card show-card--past"><time class="show-date" datetime="2026-05-16"><span class="sr-only">May 16, 2026</span><span aria-hidden="true">MAY</span><strong aria-hidden="true">16</strong><small aria-hidden="true">2026</small></time><div class="show-card__body"><p class="show-status">Past show</p><h3>Wildflower Arts &amp; Music Festival</h3><p>Texas Credit Union Stage, Richardson.</p><a class="text-link" href="#live-tapes">Watch the Wildflower covers <span aria-hidden="true">▶</span></a></div></article>
         <article class="show-card show-card--past"><time class="show-date" datetime="2026-04-11"><span class="sr-only">April 11, 2026</span><span aria-hidden="true">APR</span><strong aria-hidden="true">11</strong><small aria-hidden="true">2026</small></time><div class="show-card__body"><p class="show-status">Past show</p><h3>Downtown Dallas Arts and Music Festival</h3><p>Zound Sounds Stage, Dallas.</p></div></article>
     </div></div></section>
-<section class="contact-section" id="contact" aria-labelledby="contact-title" tabindex="-1"><div class="page-shell contact-panel"><div class="contact-panel__copy"><p class="section-kicker">Booking inquiries</p><h2 id="contact-title">Bring Rad Dad<br>to your stage.</h2><p>Tell us your venue, city, date and event type. Reach out about a bar show, festival or private event. We’ll talk details and availability.</p><p class="contact-note">Sending an inquiry does not confirm a booking.</p></div><div class="contact-actions" role="group" aria-label="Show booking"><a class="button button--primary" data-analytics-action="booking-email-click" href="mailto:rad.dad.band@gmail.com?subject=Rad%20Dad%20booking&amp;body=Venue%3A%0ACity%3A%0ADate%3A%0AEvent%20type%3A%0A%0ATell%20us%20about%20the%20show%3A%0A">Email about a show</a>
+<section class="contact-section" id="contact" aria-labelledby="contact-title" tabindex="-1"><div class="page-shell contact-panel"><div class="contact-panel__copy"><p class="section-kicker">Booking inquiries</p><h2 id="contact-title">Bring Rad Dad<br>to your stage.</h2><p>Planning a bar show, festival or private event? Send the venue, city, date and event type.</p><p class="contact-note">Sending an inquiry does not confirm a booking.</p></div><div class="contact-actions" role="group" aria-label="Show booking"><a class="button button--primary" data-analytics-action="booking-email-click" href="mailto:rad.dad.band@gmail.com?subject=Rad%20Dad%20booking&amp;body=Venue%3A%0ACity%3A%0ADate%3A%0AEvent%20type%3A%0A%0ATell%20us%20about%20the%20show%3A%0A">Email about a show</a>
                 <a class="button button--secondary" data-analytics-action="booking-call-click" href="tel:+12146970584">Call (214) 697-0584</a>
                 <div class="booking-address">
                     <span class="contact-email">rad.dad.band@gmail.com</span>
                     <button type="button" data-copy-booking hidden>Copy email</button>
                     <span role="status" data-booking-feedback></span>
-                </div></div>
+                </div>
+                <details class="booking-draft">
+                    <summary>Write a draft for webmail</summary>
+                    <p id="booking-hint">Fill in what you know, then copy the message into your email app. Nothing is sent here.</p>
+                    <label for="booking-message">Show inquiry</label>
+                    <textarea id="booking-message" rows="7" autocomplete="off" aria-describedby="booking-hint">Venue:
+City:
+Date:
+Event type:
+
+Tell us about the show:
+</textarea>
+                    <button type="button" class="button button--secondary" data-copy-message hidden>Copy message</button>
+                    <p role="status" data-message-status></p>
+                </details>
+            </div>
     <nav class="social-nav" id="follow" aria-label="Follow Rad Dad"><p class="social-nav__kicker">More covers. More shows. Follow along.</p><a href="https://www.instagram.com/rad.dad.band/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.facebook.com/people/Rad-Dad/61581475409339/" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><a href="https://www.youtube.com/@RadDadBand" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></nav>
     </div></section>
 </main>
@@ -430,5 +445,5 @@
         </div>
     </dialog><footer class="site-footer"><div class="page-shell footer-layout"><p><strong>Rad Dad</strong> · DFW cover band</p><nav aria-label="Footer navigation"><a href="#hang-out">Hang Out</a><a href="play/#hub-games">Play solo</a><a href="qr/">Music &amp; videos</a><a href="songbook/" data-analytics-action="songbook-open">Songbook</a><a href="#contact" data-analytics-action="booking-nav">Booking</a><a href="#top">Back to top ↑</a></nav><div class="band-share"><button class="share-button" data-share-band type="button" hidden>Share Rad Dad</button><p data-share-status role="status" aria-live="polite"></p><div data-share-fallback hidden><label for="band-share-url">Band website</label><input id="band-share-url" readonly value="https://raddadband.com/"><button class="share-button" data-copy-band type="button">Copy link</button><p>Or select and copy the website address.</p></div></div></div></footer>
     <script src="live-video.js?v=79d8ceb313024707" defer></script>
-    <script src="script.js?v=ec18b568cec8a1eb" defer></script>
+    <script src="script.js?v=611992038f2338de" defer></script>
 </body></html>

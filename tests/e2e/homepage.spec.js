@@ -687,3 +687,41 @@ test('saved live performances follow the current clip when the player is reused'
     }
     await expect(page.locator('[data-fan-picks] li:visible')).toHaveCount(2);
 });
+
+for (const denied of [false, true]) test('webmail inquiry is local and editable with clipboard ' + (denied ? 'blocked' : 'available'), async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(blocked => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+            async writeText(value) {
+                if (blocked) throw new DOMException('Denied', 'NotAllowedError');
+                window.copiedInquiry = value;
+            }
+        } });
+    }, denied);
+    const leaks = [];
+    page.on('request', request => {
+        if ((request.url() + request.postData()).includes('DemoHall')) leaks.push(request.method());
+    });
+    await page.goto('/#contact');
+    await page.locator('.booking-draft summary').press('Enter');
+    const text = page.getByLabel('Show inquiry', { exact: true });
+    const mailto = new URL(await page.locator('[data-analytics-action="booking-email-click"]').getAttribute('href'));
+    expect((await text.inputValue()).trim()).toBe(mailto.searchParams.get('body').trim());
+    const draft = 'DemoHall & friends?\nMay 1–3';
+    await text.fill(draft);
+    const copy = page.getByRole('button', { name: 'Copy message', exact: true });
+    await copy.click();
+    if (denied) {
+        await expect(text).toBeFocused();
+        await expect(page.locator('[data-message-status]')).toContainText('by hand');
+        expect(await text.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(draft);
+    } else {
+        await expect(page.locator('[data-message-status]')).toContainText('Message copied');
+        expect(await page.evaluate(() => window.copiedInquiry)).toBe(draft);
+    }
+    await text.fill('   ');
+    await expect(copy).toBeDisabled();
+    await expect(page.locator('[data-message-status]')).toHaveText('');
+    expect(leaks).toEqual([]);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('DemoHall');
+});
