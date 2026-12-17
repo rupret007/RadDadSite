@@ -191,7 +191,7 @@ describe('production artifact generation', () => {
         await finalizeProductionArtifact({ artifactRoot, commitSha: TEST_SHA, timestamp: TEST_TIMESTAMP });
         await expect(verifyProductionArtifact({ artifactRoot, expectedSha: TEST_SHA })).resolves.toBeDefined();
 
-        for (const [file, page] of [['index.html', '/'], ['qr/index.html', '/qr/'], ['play/chess.html', '/play/chess.html'], ['play/hub.html', '/play/']]) {
+        for (const [file, page] of [['index.html', '/'], ['qr/index.html', '/qr/'], ['play/chess.html', '/play/chess.html'], ['play/index.html', '/play/']]) {
             const html = await readFile(join(artifactRoot, file), 'utf8');
             expect(html).toContain(`data-rad-dad-analytics="${origin}/count" data-page="${page}"`);
             if (file.startsWith('play/')) {
@@ -202,7 +202,7 @@ describe('production artifact generation', () => {
         const songbook = await readFile(join(artifactRoot, 'songbook/index.html'), 'utf8');
         expect(songbook).toContain(`data-rad-dad-analytics="${origin}/count"`);
         expect(songbook).not.toContain('src="/site-analytics.js"');
-        for (const file of ['tap/index.html', 'nfc/index.html', 'play/assets/chess/credits.html']) {
+        for (const file of ['tap/index.html', 'nfc/index.html', 'play/hub.html', 'play/assets/chess/credits.html']) {
             expect(await readFile(join(artifactRoot, file), 'utf8')).not.toContain(origin);
         }
         await expect(readFile(join(artifactRoot, 'private/index.html'))).rejects.toThrow();

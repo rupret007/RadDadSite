@@ -44,19 +44,19 @@ All public pages keep a 44px-minimum tap target on phone-width interactive eleme
 
 ## Traffic analytics
 
-Analytics are off until a separate Rad Dad [GoatCounter](https://www.goatcounter.com/)
-site is set up. To enable it in the regular production package, set the public site
-code as the GitHub repository variable `RAD_DAD_GOATCOUNTER_SITE`, or pass that
-environment variable to `npm run build:production` for a manual package. Leave
-it unset to build with analytics off. The checked-in workflow
-(`.github/workflows/test.yml`) passes that repository variable only when the
-ref is `main`. It is not committed, and it is not a GitHub Pages secret.
-Pull request builds leave it empty, so those artifacts ship with analytics off.
-The script runs only at `https://raddadband.com` on the homepage, QR landing
-page and Arcade. A configured production build also stamps the Songbook
-redirect with the count endpoint so a direct visit can record `songbook-open`
-before leaving. Same-origin clicks are counted on the page that was clicked
-instead, so one visit is not counted twice.
+The [Rad Dad dashboard](https://raddad.goatcounter.com/) uses site code
+`raddad`. The production build reads `RAD_DAD_GOATCOUNTER_SITE` from the GitHub
+repository variables on `main`. A blank value disables analytics. Feature
+branches, pull requests and design previews ship without the collector.
+A configured production package must be deployed separately before it can
+record visits.
+
+Both `https://raddadband.com` and `https://www.raddadband.com` share canonical
+page paths. The homepage, QR landing and Arcade use the same collector. The
+legacy Arcade redirect leaves counting to its destination. The Songbook
+shortcut suppresses duplicate opens from either band hostname. See the
+[analytics guide](docs/analytics.md) for offline checks, privacy rules,
+campaign examples and the release checklist.
 
 GoatCounter shows traffic trends, visited pages, referring sites and estimated
 visitor countries. Rad Dad also sends fixed counts for Hang Out, Arcade, music,

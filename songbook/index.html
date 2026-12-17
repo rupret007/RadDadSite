@@ -28,10 +28,12 @@
                     var key, value;
                     try {
                         key = decodeURIComponent(rawKey.replace(/\+/g, ' ')).toLowerCase();
-                        value = decodeURIComponent(rawVal.replace(/\+/g, ' ')).trim();
+                        value = decodeURIComponent(rawVal.replace(/\+/g, ' '));
                     } catch (err) { continue; }
-                    if (PARAMS.indexOf(key) < 0 || found[key] || !value) continue;
-                    found[key] = value;
+                    if (PARAMS.indexOf(key) < 0 || found[key] || !value.trim()) continue;
+                    // Reject accidental emails, URLs and control characters even in allowed keys.
+                    if (value.length > 128 || /[@\x00-\x1f\x7f]|:\/\/|^\s*\/\//.test(value)) continue;
+                    found[key] = value.trim();
                 }
                 var query = [];
                 for (var j = 0; j < PARAMS.length; j++) {
@@ -44,11 +46,15 @@
             var url = DEST + campaign;
             document.write('<meta http-equiv="refresh" content="0; url=' + url.replace(/&/g, '&amp;') + '">');
             var endpoint = document.documentElement.getAttribute('data-rad-dad-analytics');
-            var sameOrigin = false;
+            function isBandOrigin(origin) {
+                return origin === 'https://raddadband.com' || origin === 'https://www.raddadband.com';
+            }
+            // The originating page already reports the click, even across host aliases.
+            var fromBand = false;
             try {
-                sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin;
-            } catch (err) { sameOrigin = false; }
-            if (endpoint && !sameOrigin && location.origin === 'https://raddadband.com' && window.top === window
+                fromBand = !!document.referrer && isBandOrigin(new URL(document.referrer).origin);
+            } catch (err) { /* Ignore an invalid referrer. */ }
+            if (endpoint && !fromBand && isBandOrigin(location.origin) && window.top === window
                 && !navigator.webdriver && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1') {
                 try {
                     var count = new URL(endpoint);

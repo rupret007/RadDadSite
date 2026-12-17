@@ -4,13 +4,14 @@ import { CLIENT_SOURCE_PATHS } from './production-artifact.mjs';
 
 export function radDadAnalyticsOrigin(site) {
     if (!site) return '';
-    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(site) || site === 'stalemate') {
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(site) || ['stalemate', 'stalemateband'].includes(site)) {
         throw new Error('RAD_DAD_GOATCOUNTER_SITE must be a separate Rad Dad GoatCounter site code.');
     }
     return `https://${site}.goatcounter.com`;
 }
 
-const arcadePages = CLIENT_SOURCE_PATHS.filter(path => /^play\/[^/]+\.html$/.test(path));
+// The legacy hub immediately redirects to /play/. Count only its destination.
+const arcadePages = CLIENT_SOURCE_PATHS.filter(path => path !== 'play/hub.html' && /^play\/[^/]+\.html$/.test(path));
 const arcadeConnectPolicy = "connect-src 'self'";
 
 export async function addRadDadAnalytics(clientRoot, origin) {
@@ -31,8 +32,11 @@ export async function addRadDadAnalytics(clientRoot, origin) {
     }
     for (const file of ['index.html', 'qr/index.html', ...arcadePages]) {
         const path = join(clientRoot, file);
-        const page = file === 'play/hub.html' ? '/play/' : `/${file.replace(/index\.html$/, '')}`;
+        const page = `/${file.replace(/index\.html$/, '')}`;
         let html = await readFile(path, 'utf8');
+        if (html.split('</head>').length !== 2 || html.includes('data-rad-dad-analytics=')) {
+            throw new Error(`Expected one clean head for Rad Dad analytics in ${file}.`);
+        }
         if (file.startsWith('play/')) {
             html = html.replace(`${arcadeConnectPolicy};`, `${arcadeConnectPolicy} ${origin};`);
             if (!html.includes(`${arcadeConnectPolicy} ${origin};`)) {

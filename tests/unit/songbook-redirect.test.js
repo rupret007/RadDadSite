@@ -101,6 +101,30 @@ describe('Songbook redirect', () => {
         optedOut.window.close();
     });
 
+    it('counts direct visits on either host once and ignores referrals from either band alias', () => {
+        const endpoint = 'https://rad-dad-test.goatcounter.com/count';
+        for (const host of ['raddadband.com', 'www.raddadband.com']) {
+            for (const source of ['', 'https://raddadband.com/', 'https://www.raddadband.com/']) {
+                const result = openSongbook(`https://${host}/songbook/?utm_campaign=rd_bio&utm_source=fan%40example.net&utm_medium=%2F%2Fbad&utm_content=a%00b`,
+                    { endpoint, referrer: source });
+                expect(refreshUrl(result.dom)).toBe(destination + '?utm_campaign=rd_bio');
+                expect(result.fetchCalls).toHaveLength(source ? 0 : 1);
+                if (!source) expect(new URL(result.fetchCalls[0].url).searchParams.get('q')).toBe('?utm_campaign=rd_bio');
+                result.window.close();
+            }
+        }
+    });
+
+    it('still redirects on previews and lookalike origins without sending counts', () => {
+        for (const base of ['https://www.raddadband.com.invalid', 'http://www.raddadband.com', 'https://preview.raddadband.com']) {
+            const result = openSongbook(base + '/songbook/?utm_content=' + 'z'.repeat(129),
+                { endpoint: 'https://rad-dad-test.goatcounter.com/count' });
+            expect(result.fetchCalls).toEqual([]);
+            expect(refreshUrl(result.dom)).toBe(destination);
+            result.window.close();
+        }
+    });
+
     it('still offers the clean continue link when JavaScript has not rewritten it', () => {
         expect(html).toContain(`<noscript>`);
         expect(html).toContain(`content="0; url=${destination}"`);
