@@ -219,6 +219,45 @@
         if (initialized) return;
         initialized = true;
 
+        const message = document.querySelector('#booking-message');
+        const copyMessage = document.querySelector('[data-copy-message]');
+        const messageStatus = document.querySelector('[data-message-status]');
+        if (message && copyMessage && messageStatus) {
+            let revision = 0;
+            message.addEventListener('input', () => {
+                revision++;
+                messageStatus.textContent = '';
+                copyMessage.disabled = !message.value.trim();
+            });
+            copyMessage.addEventListener('click', async () => {
+                if (copyMessage.getAttribute('aria-disabled') === 'true') return;
+                const attempt = ++revision;
+                const focus = document.activeElement;
+                const text = message.value;
+                copyMessage.setAttribute('aria-disabled', 'true');
+                messageStatus.textContent = '';
+                let timer;
+                try {
+                    await Promise.race([
+                        navigator.clipboard.writeText(text),
+                        new Promise((_, reject) => { timer = setTimeout(reject, 4000); })
+                    ]);
+                    if (attempt === revision) messageStatus.textContent = 'Message copied. Paste it into your email app.';
+                } catch {
+                    if (attempt !== revision) return;
+                    messageStatus.textContent = 'Copy the message by hand and paste it into your email app.';
+                    if (document.activeElement === focus && !window.getSelection()?.toString()) {
+                        message.focus();
+                        message.select();
+                    }
+                } finally {
+                    clearTimeout(timer);
+                    copyMessage.removeAttribute('aria-disabled');
+                }
+            });
+            copyMessage.hidden = false;
+        }
+
         const address = document.querySelector('.booking-address .contact-email');
         const copyEmail = document.querySelector('[data-copy-booking]');
         const feedback = document.querySelector('[data-booking-feedback]');

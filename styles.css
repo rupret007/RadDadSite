@@ -3290,3 +3290,32 @@ html[data-show-phase="complete"] .show-moment {
         transition-delay: 0ms !important;
     }
 }
+
+/* The inquiry stays editable even when clipboard access is blocked. */
+.contact-actions { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.booking-draft { border-top: 1px solid var(--line); }
+.booking-draft summary {
+    color: var(--lime);
+    font-weight: 700;
+    min-height: 44px;
+    padding-block: .7rem;
+    cursor: pointer;
+}
+.booking-draft p { font-size: .95rem; margin-block: .25rem .65rem; }
+.booking-draft p:empty { display: none; }
+.booking-draft label { font-weight: 700; }
+.booking-draft textarea {
+    display: block;
+    width: 100%;
+    margin-block: .35rem .75rem;
+    padding: .75rem;
+    font: inherit;
+    font-size: max(16px, 1rem);
+    line-height: 1.5;
+    resize: vertical;
+    background: var(--ink);
+    border: 1px solid var(--line-strong);
+    color: var(--cream);
+}
+.booking-draft :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.booking-draft button[hidden] { display: none; }
