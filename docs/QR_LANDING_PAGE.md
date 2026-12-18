@@ -4,7 +4,7 @@ The permanent printed URL is `https://raddadband.com/tap/`. Keep it stable. Curr
 
 The current `/qr/` page is music-first and evergreen. It identifies Rad Dad as a DFW cover band and labels The Story Of Us a **Taylor Swift cover**. The linked streaming recording is released under Jeff Story; neither the composition nor the recording is described as a Rad Dad original.
 
-The page retains all five current live-video URLs and existing direct-only versus inline-player distinctions. Apple Music's optional preview is loaded only after a click. Normal Apple Music, Amazon Music and YouTube links work without JavaScript. Header and footer socials use the same account URLs as the homepage.
+The page retains all five current live-video URLs and existing direct-only versus inline-player distinctions. Amazon Music and YouTube links work without JavaScript. Each live performance and The Story Of Us has its own share or copy action when scripts are available. All six public links open the recording on the homepage without carrying scan parameters or private fragments. Sharing never requires an embed. Header and footer socials use the same account URLs as the homepage.
 
 No upcoming date is invented. The Past shows link opens the homepage show history. The Games & Hang Out section retains the `#next-show` fragment for older links, and `#join-show` goes to Past shows. Expired flyers, directions, calendar invitations and running-order links are no longer promoted here. Legacy `#song`, `#wildflower`, `#next-show`, `#follow` and `#join-show` fragments still resolve.
 

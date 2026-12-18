@@ -143,3 +143,57 @@
     .header-socials__link { transition: none; }
     .band-hero__art { transform: none; }
 }
+
+/* Shared by the QR and homepage players. */
+.song-link {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .6rem;
+    max-width: 100%;
+    min-width: 0;
+    font-size: .9rem;
+}
+.song-link button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    padding: .5rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--lime);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    background: transparent;
+    cursor: pointer;
+}
+.song-link button:focus-visible, .song-link input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.song-link [aria-live]:empty { position: absolute; }
+.song-link input {
+    min-height: 44px;
+    width: min(100%, 18rem);
+    min-width: 0;
+    font-size: 1rem;
+    padding: .5rem;
+    color: #141414;
+    background: white;
+}
+
+.performance { display: flex; flex-direction: column; min-width: 0; }
+.performance .video-card { flex: 1; }
+.performance .song-link:not(:empty) {
+    display: flex;
+    align-items: center;
+    padding-inline: .4rem;
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-top: 0;
+    color: var(--cream);
+}
+.performance .song-link button::before { content: '↗'; margin-right: .4em; }
+.performance .song-link input { margin-block-end: .4rem; }
+.qr-page .video-dialog__footer { flex-wrap: wrap; gap: .4rem; }
+.qr-page .video-dialog__footer a { min-height: 44px; display: inline-flex; align-items: center; }
