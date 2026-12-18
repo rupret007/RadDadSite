@@ -257,6 +257,7 @@ REQUIRED_PRODUCTION_PATHS=(
     "assets/wildflower-2026-poster-720.webp"
     "assets/wildflower-she-green-day-768.webp"
     "assets/wildflower-she-green-day.webp"
+    "404.html"
     "index.html"
     "live-video.js"
     "nfc/index.html"
@@ -310,6 +311,7 @@ with tempfile.TemporaryDirectory() as temporary:
         "assets/wildflower-2026-poster-720.webp",
         "assets/wildflower-she-green-day-768.webp",
         "assets/wildflower-she-green-day.webp",
+        "404.html",
         "index.html",
         "live-video.js",
         "nfc/index.html",
@@ -324,6 +326,7 @@ with tempfile.TemporaryDirectory() as temporary:
         "tap/index.html",
     ]
     if variant in {"legacy-inventory", "legacy-unsafe-path"}:
+        source_paths.remove("404.html")
         source_paths.remove("site-analytics.js")
         source_paths.remove("songbook/index.html")
     source_paths += json.loads(Path(os.sys.argv[4]).read_text()) + ["raddad.css"]
