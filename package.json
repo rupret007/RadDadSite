@@ -4,6 +4,8 @@
   "private": true,
   "description": "Static site for the Rad Dad band homepage.",
   "scripts": {
+    "shows": "node scripts/concerts.cjs",
+    "shows:check": "node scripts/concerts.cjs --check",
     "build:production": "node scripts/build-sites.mjs --client-only",
     "build:preview": "npm run build:production && node scripts/build-preview.mjs",
     "verify:preview": "node scripts/verify-preview.mjs",
