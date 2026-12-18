@@ -87,3 +87,21 @@ describe('Rad Dad Songbook shortcut', () => {
         }
     });
 });
+
+it('excludes every source-only root from legacy Pages without excluding any public payload', async () => {
+    const config = await readFile(new URL('../../_config.yml', import.meta.url), 'utf8');
+    const excluded = new Set(config.trim().split('exclude:\n')[1].split('\n').map(line => {
+        expect(line).toMatch(/^  - [\w./-]+$/);
+        return line.slice(4);
+    }));
+    const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+    const publicRoots = new Set(CLIENT_SOURCE_PATHS.map(file => file.split('/')[0]));
+    const roots = new Set(tracked.map(file => file.split('/')[0]));
+    for (const entry of roots) {
+        if (entry === '_config.yml') continue; // Jekyll consumes this file.
+        expect(excluded.has(entry), entry).toBe(!publicRoots.has(entry));
+    }
+    for (const file of CLIENT_SOURCE_PATHS) {
+        expect([...excluded].some(name => file === name || file.startsWith(name + '/')), file).toBe(false);
+    }
+});

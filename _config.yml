@@ -1,0 +1,38 @@
+# Legacy GitHub Pages publishes from the repository root. Jekyll 3 replaces
+# its default excludes, so retain build inputs and caches in this list.
+exclude:
+  - .github
+  - .openai
+  - .gitignore
+  - .gitattributes
+  - .htaccess
+  - .sass-cache
+  - .jekyll-cache
+  - gemfiles
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle
+  - vendor/cache
+  - vendor/gems
+  - vendor/ruby
+  - GPT
+  - README.md
+  - RadDad_OnePage_Site.zip
+  - RadDad_OnePage_Site_v2.zip
+  - RadDad_OnePage_Site_v3.zip
+  - RadDad_OnePage_Site_v4.zip
+  - RadDad_Website.zip
+  - backup_restore_point
+  - docs
+  - package-lock.json
+  - package.json
+  - playwright.config.js
+  - pr-assets
+  - private
+  - raddad-festival-poster.jpg
+  - scripts
+  - tests
+  - vitest.config.js
+  - wildflower-poster.jpg
+  - worker
