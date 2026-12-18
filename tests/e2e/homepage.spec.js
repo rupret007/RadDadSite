@@ -725,3 +725,31 @@ for (const denied of [false, true]) test('webmail inquiry is local and editable 
     expect(leaks).toEqual([]);
     expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('DemoHall');
 });
+
+test.describe('cold phone artwork', () => {
+    test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true });
+
+    for (const path of ['/', '/qr/']) {
+        test('retina phones avoid the full-size live thumbnails on ' + path, async ({ page }) => {
+            const large = [];
+            page.on('request', request => {
+                if (/\/(wildflower-she-green-day|the-middle-jimmy-eat-world-thumbnail)\.webp$/.test(request.url()))
+                    large.push(request.url());
+            });
+            await page.goto(path);
+            const images = page.locator('picture img[srcset*="-768.webp"]');
+            await expect(images).toHaveCount(path === '/' ? 3 : 2);
+            for (const image of await images.all()) {
+                await image.scrollIntoViewIfNeeded();
+                await expect.poll(() => image.evaluate(el =>
+                    el.complete && el.naturalWidth > 0 && el.currentSrc.endsWith('-768.webp')
+                )).toBe(true);
+                const size = await image.boundingBox();
+                expect(size.width).toBeGreaterThan(100);
+                expect(size.height).toBeGreaterThan(50);
+            }
+            expect(large).toEqual([]);
+            if (path === '/qr/') await expect(page.locator('.song-desk__art img')).toHaveAttribute('loading', 'eager');
+        });
+    }
+});
