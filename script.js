@@ -151,6 +151,9 @@
         ]);
         installDailyPick(titles);
         const addSave = setupPicks(titles);
+        // Direct YouTube covers can be shared without adding them to the inline player rotation.
+        titles.set('tomorrows-another-day', 'Tomorrow’s Another Day');
+        titles.set('linoleum', 'Linoleum');
         for (const slot of document.querySelectorAll('[data-song-link]')) {
             const dialog = slot.closest('dialog');
             const clips = new Map([['iMrxzCQ7lVs', 'the-middle'], ['9Re_0wjIbfQ', 'all-the-small-things'], ['GCy4nHIqV5k', 'she']]);
@@ -165,6 +168,7 @@
             const manual = document.createElement('input');
             const native = typeof navigator.share === 'function';
             let revision = 0;
+            let copyTimer;
             button.type = 'button';
             button.textContent = native ? 'Share' : 'Copy link';
             button.setAttribute('aria-label', button.textContent + (native ? ' ' : ' to ') + label);
@@ -174,6 +178,7 @@
             manual.addEventListener('focus', () => manual.select());
             const reset = () => {
                 revision++;
+                clearTimeout(copyTimer);
                 button.removeAttribute('aria-disabled');
                 status.textContent = '';
                 manual.hidden = true;
@@ -181,13 +186,14 @@
             };
             reset();
             slot.append(button, status, manual);
-            addSave?.(slot, current);
+            if (dialog || !slot.closest('.video-grid')) addSave?.(slot, current);
             window.addEventListener('pagehide', reset);
             dialog?.addEventListener('close', reset);
             button.addEventListener('click', async () => {
                 if (button.getAttribute('aria-disabled') === 'true') return;
                 const id = current();
-                if (!titles.has(id) || !document.getElementById(id)) return;
+                const qrCover = id === 'our-song' && slot.closest('.qr-page #song');
+                if (!titles.has(id) || (!qrCover && !document.getElementById(id))) return;
                 const url = root + '#' + id;
                 reset();
                 const token = revision;
@@ -196,7 +202,13 @@
                 try {
                     if (native) await navigator.share({ title: titles.get(id) + ' · Rad Dad', url });
                     else {
-                        await navigator.clipboard.writeText(url);
+                        // Some browsers leave clipboard permission pending indefinitely.
+                        await Promise.race([
+                            navigator.clipboard.writeText(url),
+                            new Promise((_, reject) => {
+                                copyTimer = setTimeout(() => reject(new Error('Copy pending')), 4000);
+                            })
+                        ]);
                         if (revision === token) status.textContent = 'Link copied.';
                     }
                 } catch (error) {
@@ -209,7 +221,10 @@
                         manual.select();
                     }
                 } finally {
-                    if (revision === token) button.removeAttribute('aria-disabled');
+                    if (revision === token) {
+                        clearTimeout(copyTimer);
+                        button.removeAttribute('aria-disabled');
+                    }
                 }
             });
         }
