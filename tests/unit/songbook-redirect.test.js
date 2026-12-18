@@ -7,9 +7,10 @@ const html = readFileSync(new URL('../../songbook/index.html', import.meta.url),
 const destination = 'https://rad-dad-songbook.jeffstory007.chatgpt.site/';
 
 function openSongbook(url, { endpoint = '', referrer = '', webdriver = false, privacy = false } = {}) {
+    const stripped = html.replace(/\sdata-rad-dad-analytics="[^"]*"/g, '');
     const page = endpoint
-        ? html.replace('<html lang="en">', `<html lang="en" data-rad-dad-analytics="${endpoint}">`)
-        : html;
+        ? stripped.replace('<html lang="en">', `<html lang="en" data-rad-dad-analytics="${endpoint}">`)
+        : stripped;
     const virtualConsole = new VirtualConsole();
     const errors = [];
     virtualConsole.on('jsdomError', error => errors.push(error));
@@ -123,6 +124,32 @@ describe('Songbook redirect', () => {
             expect(refreshUrl(result.dom)).toBe(destination);
             result.window.close();
         }
+    });
+
+    it('counts one direct visit from the checked-in Rad Dad collector', () => {
+        expect(html.match(/data-rad-dad-analytics="https:\/\/raddad\.goatcounter\.com\/count"/g)).toHaveLength(1);
+        const virtualConsole = new VirtualConsole();
+        const fetchCalls = [];
+        const dom = new JSDOM(html, {
+            url: 'https://www.raddadband.com/songbook/?utm_campaign=rd_songbook_fb_org&fbclid=private#she',
+            referrer: 'https://www.facebook.com/people/Rad-Dad/61581475409339/',
+            runScripts: 'dangerously',
+            virtualConsole,
+            beforeParse(window) {
+                window.fetch = vi.fn(countUrl => {
+                    fetchCalls.push(String(countUrl));
+                    return Promise.resolve({});
+                });
+            }
+        });
+        expect(fetchCalls).toHaveLength(1);
+        const count = new URL(fetchCalls[0]);
+        expect(count.origin + count.pathname).toBe('https://raddad.goatcounter.com/count');
+        expect(count.searchParams.get('p')).toBe('songbook-open');
+        expect(count.searchParams.get('e')).toBe('1');
+        expect(count.searchParams.get('q')).toBe('?utm_campaign=rd_songbook_fb_org');
+        expect(fetchCalls[0]).not.toMatch(/fbclid|#she/);
+        dom.window.close();
     });
 
     it('still offers the clean continue link when JavaScript has not rewritten it', () => {
