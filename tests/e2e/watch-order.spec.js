@@ -37,6 +37,13 @@ for (const javaScriptEnabled of [true, false]) {
                         const cardBox = await card.boundingBox();
                         expect(cardBox.y).toBeGreaterThan(headingBox.y + headingBox.height);
                         expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(channelBox.y);
+                        if (javaScriptEnabled) {
+                            const id = await card.getAttribute('id');
+                            const shareBox = await watch.locator(`[data-song-link="${id}"] button`).boundingBox();
+                            expect(shareBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 0.5);
+                            expect(shareBox.height).toBeGreaterThanOrEqual(44);
+                            expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(channelBox.y);
+                        }
                     }
                     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
@@ -45,6 +52,13 @@ for (const javaScriptEnabled of [true, false]) {
                     for (const card of await cards.all()) {
                         await page.keyboard.press('Tab');
                         await expect(card).toBeFocused();
+                        if (javaScriptEnabled) {
+                            const id = await card.getAttribute('id');
+                            const share = watch.locator(`[data-song-link="${id}"] button`);
+                            await page.keyboard.press('Tab');
+                            await expect(share).toBeFocused();
+                            await expect(share).toHaveAccessibleName(/^(Share |Copy link to )/);
+                        }
                     }
                     await page.keyboard.press('Tab');
                     await expect(channel).toBeFocused();
