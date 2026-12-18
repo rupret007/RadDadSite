@@ -180,7 +180,9 @@ describe('production artifact generation', () => {
         await expect(readFile(join(artifactRoot, 'qr/styles.css'), 'utf8')).resolves.toBeTruthy();
         await expect(readFile(join(artifactRoot, 'show-state.js'), 'utf8')).resolves.toContain('RadDadShowState');
         await expect(readFile(join(artifactRoot, 'live-video.js'), 'utf8')).resolves.toContain('youtube-nocookie.com');
-        await expect(readFile(join(artifactRoot, 'index.html'), 'utf8')).resolves.not.toContain('data-rad-dad-analytics');
+        const homepage = await readFile(join(artifactRoot, 'index.html'), 'utf8');
+        expect(homepage).toContain('data-rad-dad-analytics="https://raddad.goatcounter.com/count" data-page="/"');
+        expect(homepage.match(/data-rad-dad-analytics=/g)).toHaveLength(1);
     });
 
     it('adds the configured Rad Dad collector only to public content pages', async () => {
@@ -194,6 +196,8 @@ describe('production artifact generation', () => {
         for (const [file, page] of [['index.html', '/'], ['qr/index.html', '/qr/'], ['play/chess.html', '/play/chess.html'], ['play/index.html', '/play/']]) {
             const html = await readFile(join(artifactRoot, file), 'utf8');
             expect(html).toContain(`data-rad-dad-analytics="${origin}/count" data-page="${page}"`);
+            expect(html).not.toContain('raddad.goatcounter.com');
+            expect(html.match(/data-rad-dad-analytics=/g)).toHaveLength(1);
             if (file.startsWith('play/')) {
                 expect(html).toContain(`connect-src 'self' ${origin};`);
                 expect(html).not.toContain('*.goatcounter.com');
@@ -201,9 +205,12 @@ describe('production artifact generation', () => {
         }
         const songbook = await readFile(join(artifactRoot, 'songbook/index.html'), 'utf8');
         expect(songbook).toContain(`data-rad-dad-analytics="${origin}/count"`);
+        expect(songbook).not.toContain('raddad.goatcounter.com');
         expect(songbook).not.toContain('src="/site-analytics.js"');
         for (const file of ['tap/index.html', 'nfc/index.html', 'play/hub.html', 'play/assets/chess/credits.html']) {
-            expect(await readFile(join(artifactRoot, file), 'utf8')).not.toContain(origin);
+            const html = await readFile(join(artifactRoot, file), 'utf8');
+            expect(html, file).not.toContain(origin);
+            expect(html, file).not.toContain('goatcounter');
         }
         await expect(readFile(join(artifactRoot, 'private/index.html'))).rejects.toThrow();
     });

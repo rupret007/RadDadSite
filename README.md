@@ -45,11 +45,14 @@ All public pages keep a 44px-minimum tap target on phone-width interactive eleme
 ## Traffic analytics
 
 The [Rad Dad dashboard](https://raddad.goatcounter.com/) uses site code
-`raddad`. The production build reads `RAD_DAD_GOATCOUNTER_SITE` from the GitHub
-repository variables on `main`. A blank value disables analytics. Feature
-branches, pull requests and design previews ship without the collector.
-A configured production package must be deployed separately before it can
-record visits.
+`raddad`. The homepage, QR page, Arcade games, and Songbook shortcut in this
+repository include that collector, so the source mirror on
+`https://raddadband.com` and `https://www.raddadband.com` can record visits
+before the gated production package is deployed. The production build reads
+`RAD_DAD_GOATCOUNTER_SITE` from the GitHub repository variables on `main`.
+`raddad` keeps the single checked-in collector. Another allowed code replaces
+it. A blank value strips it from the package. Feature branches, pull requests,
+the Sites build, and design previews ship without the collector.
 
 Both `https://raddadband.com` and `https://www.raddadband.com` share canonical
 page paths. The homepage, QR landing and Arcade use the same collector. The

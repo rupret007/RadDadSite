@@ -30,12 +30,20 @@ holds the public code `raddad`. The build generates
 `https://raddad.goatcounter.com/count`. Keep both Stalemate codes out of this
 setting. The build rejects `stalemate` and `stalemateband`.
 
-The workflow supplies that variable only on `main`. A normal branch artifact
-has tracking off. A repository setting cannot change the already served HTML.
-The separate Sites build also leaves tracking off, and a design preview strips
-the collector and its Arcade policy allowance. A host serving an unbuilt source
-mirror will need the configured client package to activate analytics. Check
-the [production runbook](production-deployment.md) before any release.
+The homepage, QR page, Arcade games, and Songbook shortcut checked in on
+`main` already include `https://raddad.goatcounter.com/count`. That is what
+the live source mirror (`https://raddadband.com` and `https://www.raddadband.com`)
+loads before the gated production package is deployed. Each of those pages
+carries one collector. The legacy Arcade hub and the chess credits page do
+not.
+
+The production build keeps that single collector when the variable is
+`raddad`. Another allowed site code replaces the endpoint and the Arcade
+`connect-src` allowance. It does not add a second script. An unset variable
+and the separate Sites build strip the collector, so a normal branch artifact
+stays untracked. A design preview strips it too. A repository setting cannot
+change HTML that is already being served. Check the
+[production runbook](production-deployment.md) before any release.
 
 To check locally in a clean checkout with Node 24, run the following commands.
 These tests intercept analytics and never require a dashboard password.
@@ -83,6 +91,7 @@ pageview reporting. No private path, query or fragment is required.
 3. Check that an internal host change creates no self-referral. Confirm one
    event for a repeated booking tap, no count on the legacy hub shell and no
    collection with privacy opt-out enabled.
-4. If counts are missing, confirm the host is serving the configured build,
+4. If counts are missing, confirm the page includes one Rad Dad collector,
    check the dashboard date range and review browser blocking before changing
-   a site code.
+   a site code. The source mirror and a package built with `raddad` use the
+   same endpoint.
