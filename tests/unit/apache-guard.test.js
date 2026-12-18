@@ -7,7 +7,12 @@ import { CLIENT_SOURCE_PATHS } from '../../scripts/lib/production-artifact.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const guard = await readFile(new URL('../../.htaccess', import.meta.url), 'utf8');
-const directives = guard.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+const lines = guard.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+const directives = lines.slice(0, -1);
+
+it('serves the local recovery page without redirecting missing URLs', () => {
+    expect(lines.at(-1)).toBe('ErrorDocument 404 /404.html');
+});
 const songbookStart = directives.findIndex(line => line.startsWith('<If '));
 const boundary = songbookStart === -1 ? directives : directives.slice(0, songbookStart);
 const patterns = boundary.map(line => {

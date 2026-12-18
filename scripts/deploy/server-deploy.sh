@@ -725,6 +725,7 @@ CURRENT_PRODUCTION_FILES = {
     "assets/wildflower-2026-poster-720.webp",
     "assets/wildflower-she-green-day-768.webp",
     "assets/wildflower-she-green-day.webp",
+    "404.html",
     "index.html",
     "live-video.js",
     "nfc/index.html",

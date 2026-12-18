@@ -37,6 +37,7 @@ export const CLIENT_SOURCE_PATHS = Object.freeze([
     'assets/wildflower-2026-poster-720.webp',
     'assets/wildflower-she-green-day-768.webp',
     'assets/wildflower-she-green-day.webp',
+    '404.html',
     'index.html',
     'live-video.js',
     'nfc/index.html',
