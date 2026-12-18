@@ -13,7 +13,7 @@ test('homepage leads with a cover band, live videos and booking rather than an e
     await expect(footer.getByRole('link', { name: 'Music & videos', exact: true })).toHaveAttribute('href', 'qr/');
     await expect(page.locator('#home a[href="#contact"]')).toBeVisible();
     const ids = await page.locator('main > section').evaluateAll(nodes => nodes.map(n => n.id));
-    expect(ids).toEqual(['home', 'watch', 'hang-out', 'arcade', 'covers', 'band', '', 'shows', 'contact']);
+    expect(ids).toEqual(['home', 'watch', 'hang-out', 'arcade', 'covers', 'band', '', 'shows', 'contact', 'press-kit']);
     const metadata = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
     expect(metadata['@type']).toBe('MusicGroup');
     expect(metadata.name).toBe('Rad Dad');
