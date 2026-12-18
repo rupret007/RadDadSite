@@ -366,6 +366,7 @@
             button.hidden = false;
             button.addEventListener('click', async () => {
                 const current = ++revision;
+                const triggerFocus = document.activeElement;
                 const bio = button.dataset.venueCopy === 'bio';
                 const value = bio ? kit.querySelector('[data-venue-bio]').textContent : 'https://raddadband.com/#press-kit';
                 field.hidden = true;
@@ -382,7 +383,7 @@
                     field.value = value;
                     field.hidden = false;
                     status.textContent = bio ? 'Select and copy the bio below.' : 'Select and copy the link below.';
-                    if (document.activeElement === button || document.activeElement === document.body) {
+                    if (document.activeElement === triggerFocus && (triggerFocus === button || triggerFocus === document.body)) {
                         field.focus();
                         field.select();
                     }
