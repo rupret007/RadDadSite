@@ -10,3 +10,6 @@ RedirectMatch 404 "(?i)^/(?:RadDad_OnePage_Site(?:_v[234])?|RadDad_Website)\.zip
 <If "%{QUERY_STRING} == ''">
     RedirectMatch 302 "^/songbook/?$" https://rad-dad-songbook.jeffstory007.chatgpt.site/
 </If>
+
+# A local error document preserves the missing URL and HTTP status.
+ErrorDocument 404 /404.html
