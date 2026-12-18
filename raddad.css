@@ -581,6 +581,4 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     .music-paths a { padding-inline: .4rem; }
 }
 
-.home-page .show-card__body a { display: inline-flex; align-items: center; min-height: 44px; }
-
 .listen-today .song-finder { text-align: left; }
