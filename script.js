@@ -3,6 +3,19 @@
     'use strict';
     let initialized = false;
 
+    // A permission prompt may never settle. Release the UI even if the OS keeps waiting.
+    async function copyWithDeadline(text) {
+        let timer;
+        try {
+            await Promise.race([
+                navigator.clipboard.writeText(text),
+                new Promise((_, reject) => { timer = setTimeout(reject, 4000); })
+            ]);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     // Use the band's calendar day, including weekends when the clocks change.
     // No visit history, auto-play or third-party request is needed to pick a song.
     function installDailyPick(titles) {
@@ -596,15 +609,24 @@
                 });
                 decoded.observe(address, { childList: true, characterData: true, subtree: true });
             }
+            let emailRequest = 0;
+            window.addEventListener('pagehide', () => {
+                emailRequest++;
+                copyEmail.removeAttribute('aria-disabled');
+                feedback.textContent = '';
+            });
             copyEmail.addEventListener('click', async () => {
                 if (!ready() || copyEmail.getAttribute('aria-disabled') === 'true') return;
                 const focus = document.activeElement;
                 copyEmail.setAttribute('aria-disabled', 'true');
-                feedback.textContent = '';
+                const request = ++emailRequest;
+                feedback.textContent = 'Copying email…';
                 try {
-                    await navigator.clipboard.writeText(address.textContent.trim());
+                    await copyWithDeadline(address.textContent.trim());
+                    if (request !== emailRequest) return;
                     feedback.textContent = 'Email address copied.';
                 } catch {
+                    if (request !== emailRequest) return;
                     feedback.textContent = 'Select the address and copy it to your email app.';
                     if (document.activeElement === focus && !window.getSelection()?.toString()) {
                         const range = document.createRange();
@@ -614,7 +636,7 @@
                         selection?.addRange(range);
                     }
                 } finally {
-                    copyEmail.removeAttribute('aria-disabled');
+                    if (request === emailRequest) copyEmail.removeAttribute('aria-disabled');
                 }
             });
         }
@@ -758,14 +780,14 @@
             setBusy(true);
             const request = ++generation;
             try {
-                if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-                await navigator.clipboard.writeText(bandUrl);
+                status.textContent = 'Copying link…';
+                await copyWithDeadline(bandUrl);
                 if (request === generation) status.textContent = 'Band website copied.';
             } catch {
                 if (request !== generation) return;
                 status.textContent = 'Select the website address and copy it manually.';
                 const urlField = fallback.querySelector('#band-share-url');
-                if (urlField && document.activeElement === focusAtClick) {
+                if (urlField && document.activeElement === focusAtClick && !window.getSelection()?.toString()) {
                     urlField.focus();
                     urlField.select();
                     status.textContent = 'Copy the selected website address manually.';
