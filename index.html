@@ -28,7 +28,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet" media="print" data-optional-fonts>
     <link rel="stylesheet" href="styles.css?v=0f557e4023b874ca">
     <link rel="stylesheet" href="qr/styles.css?v=bd747bb52d4cf577">
-    <link rel="stylesheet" href="raddad.css?v=46ac3308e5720d71">
+    <link rel="stylesheet" href="raddad.css?v=a3dea977d435c578">
     <script type="application/ld+json">{
     "@context": "https://schema.org",
     "@type": "MusicGroup",
@@ -444,7 +444,7 @@
                 </div>
                 <details class="booking-draft">
                     <summary>Write a draft for webmail</summary>
-                    <p id="booking-hint">Fill in what you know, then copy the message into your email app. Nothing is sent here.</p>
+                    <p id="booking-hint">Fill in what you know. Send from your email app or copy the text into webmail. Nothing is sent here.</p>
                     <label for="booking-message">Show inquiry</label>
                     <textarea id="booking-message" rows="7" autocomplete="off" aria-describedby="booking-hint">Venue:
 City:
@@ -453,7 +453,11 @@ Event type:
 
 Tell us about the show:
 </textarea>
-                    <button type="button" class="button button--secondary" data-copy-message hidden>Copy message</button>
+                    <div class="draft-actions">
+                        <button type="button" class="button button--primary" data-open-draft hidden>Open email draft</button>
+                        <button type="button" class="button button--secondary" data-copy-message hidden>Copy message</button>
+                        <button type="button" class="button button--secondary" data-download-draft hidden>Download .txt</button>
+                    </div>
                     <p role="status" data-message-status></p>
                 </details>
             </div>
@@ -545,5 +549,5 @@ Tell us about the show:
             </details>
         </div></footer>
     <script src="live-video.js?v=79d8ceb313024707" defer></script>
-    <script src="script.js?v=0e861cb9b5302c8e" defer></script>
+    <script src="script.js?v=2f94a5bc87de1cab" defer></script>
 </body></html>
