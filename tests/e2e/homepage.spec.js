@@ -753,3 +753,65 @@ test.describe('cold phone artwork', () => {
         });
     }
 });
+
+test('saved music undo restores focus and does not reverse a newer save in another tab', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const shelf = page.locator('[data-fan-picks]');
+    const save = page.getByRole('button', { name: 'Save The Story Of Us', exact: true });
+    await save.click();
+    const remove = shelf.getByRole('button', { name: 'Remove The Story Of Us from saved songs' });
+    const undo = shelf.getByRole('button', { name: 'Undo removing The Story Of Us' });
+    await remove.click();
+    await expect(shelf).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(undo).toBeFocused();
+    await expect(page.locator('.undo-song:visible')).toHaveCount(1);
+    expect((await undo.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(shelf.locator('a[href="#our-song"]')).toBeFocused();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await expect(undo).toBeHidden();
+    await page.reload();
+    await remove.click();
+    await expect(undo).toBeVisible();
+    const sibling = await context.newPage();
+    await sibling.goto('/');
+    await sibling.getByRole('button', { name: 'Save The Story Of Us', exact: true }).click();
+    await expect(undo).toBeHidden();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await sibling.close();
+    expect(await page.evaluate(() => [...document.querySelectorAll('audio,video')].every(el => el.paused))).toBe(true);
+});
+
+test('saved music undo works beside Save with storage blocked', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Blocked', 'SecurityError'); }
+    }));
+    await page.goto('/');
+    const slot = page.locator('[data-song-link="our-song"]');
+    const save = slot.locator('.save-song');
+    await save.click();
+    await save.click();
+    await slot.getByRole('button', { name: 'Undo removing The Story Of Us' }).click();
+    await expect(save).toBeFocused();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await expect(slot.locator('.save-note')).toContainText('this page only');
+    await expect(page.locator('[data-fan-picks] a[href="#our-song"]')).toBeVisible();
+});
+
+test('saved music undo stays in the video dialog', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('https://www.youtube-nocookie.com/**', route => route.fulfill({ body: 'demo' }));
+    await page.goto('/');
+    await page.locator('#she').click();
+    const dialog = page.locator('#live-video-dialog');
+    const save = dialog.getByRole('button', { name: 'Save She', exact: true });
+    await save.click();
+    await save.click();
+    await dialog.getByRole('button', { name: 'Undo removing She' }).click();
+    await expect(save).toBeFocused();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-fan-picks] a[href="#she"]')).toBeVisible();
+});
