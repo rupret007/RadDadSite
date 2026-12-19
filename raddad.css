@@ -11,7 +11,7 @@ body.home-page { container: rad-home / inline-size; overflow-x:clip; }
     .home-page .brand__mark { width:56px; height:56px; }
 }
 .home-page .site-nav a { font-weight:800; text-align:center; overflow-wrap:anywhere; }
-.home-page .site-nav a[href="#arcade"] { color:var(--lime); }
+
 .home-page .header-socials__link { border-radius:0; background:transparent; }
 .home-page .section-kicker { color:var(--blue-bright); font-size:.75rem; letter-spacing:.13em; }
 .home-page .button { border:2px solid var(--cream); border-radius:0; padding:.95rem 1.3rem; box-shadow:4px 4px 0 var(--cream); }
@@ -593,4 +593,29 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     color: var(--lime);
     text-decoration: underline;
     text-underline-offset: .2em;
+}
+
+.home-page .site-nav a[aria-current="location"] {
+    color: var(--lime);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: .4em;
+}
+.home-page .contact-paths {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    align-items: center;
+}
+.home-page .contact-paths a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+}
+.home-page [data-contact-dates] {
+    color: var(--cream);
+    font-weight: 700;
+    text-underline-offset: .2em;
+    text-decoration: underline;
 }
