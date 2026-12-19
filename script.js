@@ -52,7 +52,6 @@
         feedback.setAttribute('role', 'status');
         const undo = makeUndo();
         shelf.insertBefore(feedback, list);
-        shelf.insertBefore(undo, list);
 
         function makeUndo() {
             const action = document.createElement('button');
@@ -86,7 +85,10 @@
 
         function draw() {
             if (!removed) removalSource = null;
+            // With no pending action, leave the first video card first in Watch.
+            if (removed && !undo.isConnected) shelf.insertBefore(undo, list);
             showUndo(undo, removed, shelf);
+            if (!removed) undo.remove();
             feedback.textContent = removed ? 'Removed ' + titles.get(removed) + '. ' : '';
             for (const { id, row } of controls) {
                 if (!saved.has(id) && row.contains(document.activeElement)) shelf.focus();
