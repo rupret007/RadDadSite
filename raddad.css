@@ -704,3 +704,6 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 #saved-songs { scroll-margin-top: .75rem; }
 
 .performance .song-link :is(.save-song, .undo-song)::before { content: none; }
+
+.booking-draft .draft-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.booking-draft .draft-actions button { min-height: 44px; flex: 1 1 auto; }

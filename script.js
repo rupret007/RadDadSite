@@ -567,6 +567,29 @@
         if (pass.open) prepare();
     }
 
+
+    // Keep personal text out of page URLs and persistent DOM links.
+    function draftLink(recipient, subject, body) {
+        const fields = new URLSearchParams({ subject, body: body.replace(/\r?\n/g, '\r\n') });
+        return 'mailto:' + recipient + '?' + fields.toString().replace(/\+/g, '%20');
+    }
+
+    function downloadDraft(text, status) {
+        try {
+            const file = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(file);
+            // Give the browser time to hand the file to its download manager.
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'rad-dad-inquiry.txt';
+            link.click();
+            status.textContent = 'Check Downloads for your draft. Nothing was sent.';
+        } catch {
+            status.textContent = 'Download unavailable. Use Copy message instead.';
+        }
+    }
+
     function start() {
         if (initialized) return;
         initialized = true;
@@ -579,10 +602,44 @@
         const messageStatus = document.querySelector('[data-message-status]');
         if (message && copyMessage && messageStatus) {
             let revision = 0;
+            const open = document.querySelector('[data-open-draft]');
+            const download = document.querySelector('[data-download-draft]');
+            const direct = document.querySelector('[data-analytics-action="booking-email-click"]');
+            const recipient = 'rad.dad.band@gmail.com';
+            const subject = 'Rad Dad booking';
+            function openDraft(event) {
+                event.preventDefault();
+                revision++;
+                const href = draftLink(recipient, subject, message.value);
+                // Conservative handoff budget. Mail apps have different limits.
+                if (href.length > 1800) {
+                    message.closest('details').open = true;
+                    messageStatus.textContent = 'Long message. Copy or download it to keep every line, then paste it into your email app.';
+                    copyMessage.focus();
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = href;
+                messageStatus.textContent = 'Send from your email app. If it didn’t open, use Copy message.';
+                link.click();
+            }
+            direct?.addEventListener('click', event => {
+                if (message.value.trim() && message.value !== message.defaultValue) openDraft(event);
+            });
+            if (open && download) {
+                open.hidden = false;
+                download.hidden = false;
+                open.addEventListener('click', openDraft);
+                download.addEventListener('click', () => {
+                    revision++;
+                    downloadDraft('To: ' + recipient + '\nSubject: ' + subject + '\n\n' + message.value, messageStatus);
+                });
+            }
             message.addEventListener('input', () => {
                 revision++;
                 messageStatus.textContent = '';
                 copyMessage.disabled = !message.value.trim();
+                if (open && download) open.disabled = download.disabled = copyMessage.disabled;
             });
             copyMessage.addEventListener('click', async () => {
                 if (copyMessage.getAttribute('aria-disabled') === 'true') return;
