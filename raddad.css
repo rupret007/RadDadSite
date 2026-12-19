@@ -619,5 +619,3 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     text-underline-offset: .2em;
     text-decoration: underline;
 }
-
-.home-page .show-card--past p a { display: inline-flex; align-items: center; min-height: 44px; }
