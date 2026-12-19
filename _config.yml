@@ -36,3 +36,4 @@ exclude:
   - vitest.config.js
   - wildflower-poster.jpg
   - worker
+  - videos

@@ -79,9 +79,13 @@ copied into `dist/client` yet; it exists in the repo but is not published.
 ### Follow-up once the publish allowlist can be updated
 
 After PR #118 / the Apache cutover lands (or whenever someone is authorized
-to edit the allowlist), two small changes make the Videos page live and
+to edit the allowlist), a few small changes make the Videos page live and
 linked:
 
+0. Remove `videos` from the legacy source-only deny list in `.htaccess` and from
+   the `exclude:` list in `_config.yml`. Both were added so the unpublished
+   `videos/` root stays off the legacy Apache root mirror and legacy GitHub
+   Pages, as `tests/unit/apache-guard.test.js` requires.
 1. Add `'videos/index.html'` (and any new assets it references) to
    `CLIENT_SOURCE_PATHS` in `scripts/lib/production-artifact.mjs`.
 2. In `index.html`'s primary nav, change the "Videos" link's `href` from
