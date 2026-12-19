@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet" media="print" data-optional-fonts>
     <link rel="stylesheet" href="styles.css?v=0f557e4023b874ca">
-    <link rel="stylesheet" href="qr/styles.css?v=cb2dda371f3a0c27">
+    <link rel="stylesheet" href="qr/styles.css?v=bd747bb52d4cf577">
     <link rel="stylesheet" href="raddad.css?v=b73f298806a52416">
     <script type="application/ld+json">{
     "@context": "https://schema.org",
@@ -277,6 +277,7 @@
         <a href="#hang-out">Explore Hang Out</a>
         <a href="#contact">Booking info</a>
     </nav>
+    <a class="band-card-link" href="#band-card">Get the Rad Dad QR code</a>
 </div>
 <section class="hangout-section" id="hang-out" tabindex="-1" aria-labelledby="hangout-title">
     <div class="page-shell">
@@ -527,7 +528,7 @@ Tell us about the show:
         </div>
     </dialog><footer class="site-footer"><div class="page-shell footer-layout"><p><strong>Rad Dad</strong> · DFW cover band</p><nav aria-label="Footer navigation"><a href="#hang-out">Hang Out</a><a href="play/#hub-games" data-analytics-action="arcade-open">Play solo</a><a href="qr/">Music &amp; videos</a><a href="songbook/" data-analytics-action="songbook-open">Songbook</a><a href="#contact" data-analytics-action="booking-nav">Booking</a><a href="#top">Back to top ↑</a></nav><div class="band-share"><button class="share-button" data-share-band type="button" hidden>Share Rad Dad</button><p data-share-status role="status" aria-live="polite"></p><div data-share-fallback hidden><label for="band-share-url">Band website</label><input id="band-share-url" readonly value="https://raddadband.com/"><button class="share-button" data-copy-band type="button">Copy link</button><p>Or select and copy the website address.</p></div></div>
             <details class="band-pass">
-                <summary>Share Rad Dad by QR code</summary>
+                <summary id="band-card">Share Rad Dad by QR code</summary>
                 <div>
                     <strong>Scan to open Rad Dad</strong>
                     <svg role="img" aria-label="QR code for https://raddadband.com/" width="296" height="296" viewBox="0 0 37 37" shape-rendering="crispEdges">
@@ -536,8 +537,12 @@ Tell us about the show:
                     </svg>
                     <b>raddadband.com</b>
                 </div>
+            <section class="card-tools" aria-label="Keep the code">
+                    <a data-card-download hidden download="raddadband-qr.png" target="_blank" rel="noopener">Download QR card (PNG)</a>
+                    <small data-card-hint>Take a screenshot to keep the code offline.</small>
+                </section>
             </details>
         </div></footer>
     <script src="live-video.js?v=79d8ceb313024707" defer></script>
-    <script src="script.js?v=2648b2b96b902675" defer></script>
+    <script src="script.js?v=d2474332c8aa6988" defer></script>
 </body></html>
