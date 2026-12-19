@@ -67,3 +67,18 @@ for (const javaScriptEnabled of [true, false]) {
         }
     });
 }
+
+for (const path of ['/', '/qr/']) {
+    test(path + ' video cards use smaller phone images and recover from a failed thumbnail', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.route('**/4ReFoSZHL7o/sddefault.jpg', route => route.abort());
+        await page.goto(path);
+        const images = page.locator('.video-card img[src*="img.youtube.com"]');
+        await expect(images).toHaveCount(3);
+        for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => images.first().evaluate(img => img.currentSrc)).toContain('/hqdefault.jpg');
+        await expect.poll(() => images.nth(1).evaluate(img => img.currentSrc)).toContain('/sddefault.jpg');
+        await page.setViewportSize({ width: 1366, height: 844 });
+        await expect.poll(() => images.nth(1).evaluate(img => img.currentSrc)).toContain('/maxresdefault.jpg');
+    });
+}
