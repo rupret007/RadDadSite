@@ -31,7 +31,7 @@ body.home-page { container: rad-home / inline-size; overflow-x:clip; }
     display:flex;
     flex-wrap:wrap;
     align-items:center;
-    gap:0 1.25rem;
+    gap:0 .85rem;
     margin:1rem 0 0;
     font-size:.875rem;
 }
@@ -405,8 +405,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 }
 .home-page .hero-activity__actions { padding: 0; gap: .4rem; margin-top: .45rem; }
 .home-page .hero-activity__actions .button {
-    background: var(--ink);
-    border: 1px solid currentColor;
+    border: 1px solid;
     color: var(--cream);
     box-shadow: none;
     transform: none;
@@ -618,4 +617,43 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     font-weight: 700;
     text-underline-offset: .2em;
     text-decoration: underline;
+}
+
+@media (min-width: 521px) {
+    .home-page .band-hero__note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Keep the music first and explain the three ways to join in. */
+.home-page .hero-activity__actions .button {
+    min-width: 0;
+    flex-direction: column;
+    gap: .22rem;
+    padding: .45rem .2rem;
+    background: #102333;
+    border-color: #597c93;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+.home-page .hero-activity__actions svg { color: var(--blue-bright); flex: none; }
+.home-page .hero-activity__actions .button:nth-child(2) svg { color: var(--lime); }
+.home-page .hero-activity__actions .button:last-child svg { color: #ffb777; }
+.home-page .hero-activity__actions small {
+    font: 400 .875rem/1.25 Arial, sans-serif;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.home-page .hero-activity__actions .button:is(:hover, :focus-visible) svg { color: inherit; }
+.home-page a[href="#show-news"] svg { flex: none; }
+.home-page .band-hero__note a[href="#show-news"] { color: var(--lime); gap: .35rem; font-weight: 700; }
+@media (max-width: 520px) {
+    .home-page .hero-activity__actions small {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+@media (max-width: 360px) {
+    .home-page .hero-activity__actions .hero-activity__online { flex-direction: row; gap: .5rem; }
 }
