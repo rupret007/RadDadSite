@@ -39,7 +39,7 @@ for (const javaScriptEnabled of [true, false]) {
                         expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(channelBox.y);
                         if (javaScriptEnabled) {
                             const id = await card.getAttribute('id');
-                            const shareBox = await watch.locator(`[data-song-link="${id}"] button`).boundingBox();
+                            const shareBox = await watch.locator(`[data-song-link="${id}"]`).getByRole('button', { name: /^(Share |Copy link to )/ }).boundingBox();
                             expect(shareBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 0.5);
                             expect(shareBox.height).toBeGreaterThanOrEqual(44);
                             expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(channelBox.y);
@@ -54,10 +54,17 @@ for (const javaScriptEnabled of [true, false]) {
                         await expect(card).toBeFocused();
                         if (javaScriptEnabled) {
                             const id = await card.getAttribute('id');
-                            const share = watch.locator(`[data-song-link="${id}"] button`);
+                            const share = watch.locator(`[data-song-link="${id}"]`).getByRole('button', { name: /^(Share |Copy link to )/ });
                             await page.keyboard.press('Tab');
                             await expect(share).toBeFocused();
                             await expect(share).toHaveAccessibleName(/^(Share |Copy link to )/);
+                            if (path === '/') {
+                                const save = watch.locator(`[data-song-link="${id}"] .save-song`);
+                                await page.keyboard.press('Tab');
+                                await expect(save).toBeFocused();
+                                await expect(save).toHaveAttribute('aria-pressed', 'false');
+                                expect((await save.boundingBox()).height).toBeGreaterThanOrEqual(44);
+                            }
                         }
                     }
                     await page.keyboard.press('Tab');

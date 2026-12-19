@@ -53,6 +53,7 @@
         const list = shelf.querySelector('ul');
         const hint = shelf.querySelector('[data-save-hint]');
         const emptyHint = hint.textContent;
+        const shortcut = document.querySelector('[data-saved-jump]');
         const prefix = 'rad-dad.picks.v1.';
         const saved = new Set();
         const controls = [];
@@ -110,6 +111,11 @@
             }
             for (const sync of buttons) sync();
             list.hidden = !saved.size;
+            if (shortcut) {
+                if (!saved.size && document.activeElement === shortcut) shelf.focus();
+                shortcut.hidden = !saved.size;
+                shortcut.textContent = '★ Saved songs (' + saved.size + ')';
+            }
             hint.textContent = temporary ? 'Storage unavailable. Changes last only on this page.'
                 : saved.size ? 'Only in this browser. Select a song to jump to it.' : emptyHint;
         }
@@ -173,7 +179,7 @@
             if (!document.hidden) refresh();
         });
 
-        return (slot, current) => {
+        function addSave(slot, current, inFinder = false) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'save-song';
@@ -193,13 +199,14 @@
                 if (button.hidden) return;
                 const active = saved.has(id);
                 button.textContent = active ? '★ Saved' : '☆ Save';
-                button.setAttribute('aria-label', 'Save ' + titles.get(id));
+                button.setAttribute('aria-label', 'Save ' + titles.get(id) + (inFinder ? ' from song list' : ''));
                 button.setAttribute('aria-pressed', String(active));
             }
             button.addEventListener('click', () => {
                 const id = current();
                 setSaved(id, !saved.has(id), button);
                 note.textContent = temporary ? 'This page only. Storage unavailable.'
+                    : inFinder && saved.has(id) ? 'Saved in this browser.'
                     : saved.has(id) ? 'Saved in Videos.' : 'Removed from saved songs.';
             });
             slot.append(button, localUndo, note);
@@ -209,7 +216,19 @@
             if (dialog) {
                 new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open'] });
             }
-        };
+        }
+
+        // Keep the original destination and a separate toggle, including for external covers.
+        for (const link of document.querySelectorAll('.song-finder nav a[href^="#"]')) {
+            const id = link.hash.slice(1);
+            if (!controls.some(item => item.id === id)) continue;
+            const row = document.createElement('div');
+            row.className = 'finder-track';
+            link.replaceWith(row);
+            row.append(link);
+            addSave(row, () => id, true);
+        }
+        return addSave;
     }
 
     // Share only known, public song anchors. Invitation links, searches and
@@ -220,10 +239,10 @@
             ['all-the-small-things', 'All the Small Things'], ['she', 'She']
         ]);
         installDailyPick(titles);
-        const addSave = setupPicks(titles);
-        // Direct YouTube covers can be shared without adding them to the inline player rotation.
+        // Direct YouTube covers can be saved and shared without adding them to the inline player rotation.
         titles.set('tomorrows-another-day', 'Tomorrow’s Another Day');
         titles.set('linoleum', 'Linoleum');
+        const addSave = setupPicks(titles);
         for (const slot of document.querySelectorAll('[data-song-link]')) {
             const dialog = slot.closest('dialog');
             const clips = new Map([['iMrxzCQ7lVs', 'the-middle'], ['9Re_0wjIbfQ', 'all-the-small-things'], ['GCy4nHIqV5k', 'she']]);
@@ -256,7 +275,7 @@
             };
             reset();
             slot.append(button, status, manual);
-            if (dialog || !slot.closest('.video-grid')) addSave?.(slot, current);
+            addSave?.(slot, current);
             window.addEventListener('pagehide', reset);
             dialog?.addEventListener('close', reset);
             button.addEventListener('click', async () => {
