@@ -35,18 +35,30 @@ for (const javaScriptEnabled of [true, false]) {
                     await expect(notice).toBeVisible();
                     await expect(notice).toHaveText('@RadDadBand (opens in a new tab)');
                     await expect(channel).toHaveAttribute('rel', /noreferrer/);
-                    const headingBox = await watch.locator('#watch-title').boundingBox();
-                    const channelBox = await channel.boundingBox();
+                    // Fragment scrolling can move the viewport between separate boundingBox calls.
+                    // Resolve the same accessible controls, then measure every edge in one layout.
+                    const items = [];
+                    for (const card of await cards.all()) {
+                        const id = await card.getAttribute('id');
+                        const share = watch.locator(`[data-song-link="${id}"]`).getByRole('button', { name: /^(Share |Copy link to )/ });
+                        items.push({ card: await card.elementHandle(), share: javaScriptEnabled ? await share.elementHandle() : null });
+                    }
+                    const { headingBox, channelBox, rows } = await page.evaluate(({ heading, more, items }) => {
+                        const box = el => el.getBoundingClientRect().toJSON();
+                        return {
+                            headingBox: box(heading),
+                            channelBox: box(more),
+                            rows: items.map(({ card, share }) => ({ cardBox: box(card), shareBox: share && box(share) }))
+                        };
+                    }, { heading: await watch.locator('#watch-title').elementHandle(), more: await channel.elementHandle(), items });
+                    expect(rows).toHaveLength(5);
                     expect(channelBox.height).toBeGreaterThanOrEqual(44);
                     expect(channelBox.x).toBeGreaterThanOrEqual(0);
                     expect(channelBox.x + channelBox.width).toBeLessThanOrEqual(width);
-                    for (const card of await cards.all()) {
-                        const cardBox = await card.boundingBox();
+                    for (const { cardBox, shareBox } of rows) {
                         expect(cardBox.y).toBeGreaterThan(headingBox.y + headingBox.height);
                         expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(channelBox.y);
                         if (javaScriptEnabled) {
-                            const id = await card.getAttribute('id');
-                            const shareBox = await watch.locator(`[data-song-link="${id}"]`).getByRole('button', { name: /^(Share |Copy link to )/ }).boundingBox();
                             expect(shareBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 0.5);
                             expect(shareBox.height).toBeGreaterThanOrEqual(44);
                             expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(channelBox.y);
