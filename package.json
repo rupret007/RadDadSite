@@ -4,6 +4,11 @@
   "private": true,
   "description": "Static site for the Rad Dad band homepage.",
   "scripts": {
+    "lint": "node --check script.js && node --check playwright.config.js && node --check vitest.config.js && node scripts/check-release.mjs lint && npm run shows:check",
+    "typecheck": "tsc -p scripts/tsconfig.json",
+    "test:guardrails": "node --test tests/ci/guardrails.test.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test:guardrails",
+    "check:artifact": "node scripts/check-release.mjs artifact",
     "shows": "node scripts/concerts.cjs",
     "shows:check": "node scripts/concerts.cjs --check",
     "build:production": "node scripts/build-sites.mjs --client-only",
@@ -23,8 +28,11 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
+    "@types/node": "24.19.5",
     "http-server": "^14.1.1",
     "jsdom": "^29.0.1",
+    "parse5": "8.0.0",
+    "typescript": "5.9.3",
     "vitest": "^4.1.12"
   }
 }
