@@ -11,7 +11,7 @@ test('outdated links offer direct Rad Dad destinations without forwarding privat
         await expect(page.locator('meta[name=referrer]')).toHaveAttribute('content', 'no-referrer');
         const links = page.locator('main a');
         expect(await links.evaluateAll(items => items.map(a => a.href))).toEqual(
-            ['#watch', '#shows', '#hang-out', 'play/', ''].map(path => 'https://raddadband.com/' + path)
+            ['#watch', '#show-news', '#hang-out', 'play/', ''].map(path => 'https://raddadband.com/' + path)
         );
         for (const link of await links.all()) {
             const box = await link.boundingBox();
@@ -20,5 +20,12 @@ test('outdated links offer direct Rad Dad destinations without forwarding privat
         }
         await page.keyboard.press('Tab');
         await expect(links.first()).toBeFocused();
+        await page.keyboard.press('Tab');
+        const updates = page.getByRole('link', { name: 'Show updates', exact: true });
+        await expect(updates).toBeFocused();
+        // Resolve the same public fragment against the actual local homepage.
+        const target = new URL(await updates.getAttribute('href'));
+        await page.goto(target.pathname + target.hash);
+        await expect(page.getByRole('navigation', { name: 'Rad Dad show updates' })).toBeInViewport();
     }
 });
