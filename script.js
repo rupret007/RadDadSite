@@ -49,10 +49,11 @@
     // Only fixed catalog IDs are stored. No playback, invite URL or visit history.
     function setupPicks(titles) {
         const shelf = document.querySelector('[data-fan-picks]');
-        if (!shelf) return;
-        const list = shelf.querySelector('ul');
-        const hint = shelf.querySelector('[data-save-hint]');
-        const emptyHint = hint.textContent;
+        const qrJump = document.querySelector('[data-qr-saved]');
+        if (!shelf && !qrJump) return;
+        const list = shelf?.querySelector('ul');
+        const hint = shelf?.querySelector('[data-save-hint]');
+        const emptyHint = hint?.textContent;
         const shortcut = document.querySelector('[data-saved-jump]');
         const prefix = 'rad-dad.picks.v1.';
         const saved = new Set();
@@ -65,7 +66,7 @@
         const feedback = document.createElement('span');
         feedback.setAttribute('role', 'status');
         const undo = makeUndo();
-        shelf.insertBefore(feedback, list);
+        shelf?.insertBefore(feedback, list);
 
         function makeUndo() {
             const action = document.createElement('button');
@@ -87,8 +88,8 @@
             if (!id || removed !== id) return;
             // A second tab may already have restored this song. Never toggle it off.
             setSaved(id, true);
-            const link = controls.find(item => item.id === id).row.querySelector('a');
-            (source || link).focus();
+            const target = source || controls.find(item => item.id === id).row.querySelector('a');
+            target.focus();
             return temporary ? 'Restored on this page only. Storage unavailable.' : 'Restored to saved songs.';
         }
 
@@ -99,6 +100,17 @@
 
         function draw() {
             if (!removed) removalSource = null;
+            // QR landings share the homepage library without duplicating its song list.
+            if (qrJump) {
+                for (const sync of buttons) sync();
+                const hide = temporary || !saved.size;
+                if (hide && document.activeElement === qrJump) {
+                    document.querySelector('.song-link .save-song')?.focus();
+                }
+                qrJump.hidden = hide;
+                qrJump.textContent = 'View saved songs (' + saved.size + ')';
+                return;
+            }
             // With no pending action, leave the first video card first in Watch.
             if (removed && !undo.isConnected) shelf.insertBefore(undo, list);
             showUndo(undo, removed, shelf);
@@ -123,7 +135,7 @@
         function refresh() {
             if (temporary) return;
             try {
-                for (const { id } of controls) {
+                for (const id of titles.keys()) {
                     if (localStorage.getItem(prefix + id) === '1') saved.add(id);
                     else saved.delete(id);
                 }
@@ -149,7 +161,7 @@
 
         for (const [id, title] of titles) {
             const target = document.getElementById(id);
-            if (!target) continue;
+            if (!list || !target) continue;
             const row = document.createElement('li');
             const link = document.createElement('a');
             link.href = '#' + id;
@@ -166,8 +178,10 @@
             row.append(link, remove);
             controls.push({ id, row });
         }
-        shelf.tabIndex = -1;
-        shelf.hidden = false;
+        if (shelf) {
+            shelf.tabIndex = -1;
+            shelf.hidden = false;
+        }
         refresh();
         window.addEventListener('pageshow', refresh);
         window.addEventListener('storage', event => {
@@ -206,7 +220,7 @@
                 const id = current();
                 setSaved(id, !saved.has(id), button);
                 note.textContent = temporary ? 'This page only. Storage unavailable.'
-                    : inFinder && saved.has(id) ? 'Saved in this browser.'
+                    : (qrJump || inFinder) && saved.has(id) ? 'Saved in this browser.'
                     : saved.has(id) ? 'Saved in Videos.' : 'Removed from saved songs.';
             });
             slot.append(button, localUndo, note);

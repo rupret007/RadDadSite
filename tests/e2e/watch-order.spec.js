@@ -58,13 +58,11 @@ for (const javaScriptEnabled of [true, false]) {
                             await page.keyboard.press('Tab');
                             await expect(share).toBeFocused();
                             await expect(share).toHaveAccessibleName(/^(Share |Copy link to )/);
-                            if (path === '/') {
-                                const save = watch.locator(`[data-song-link="${id}"] .save-song`);
-                                await page.keyboard.press('Tab');
-                                await expect(save).toBeFocused();
-                                await expect(save).toHaveAttribute('aria-pressed', 'false');
-                                expect((await save.boundingBox()).height).toBeGreaterThanOrEqual(44);
-                            }
+                            const save = watch.locator(`[data-song-link="${id}"] .save-song`);
+                            await page.keyboard.press('Tab');
+                            await expect(save).toBeFocused();
+                            await expect(save).toHaveAttribute('aria-pressed', 'false');
+                            expect((await save.boundingBox()).height).toBeGreaterThanOrEqual(44);
                         }
                     }
                     await page.keyboard.press('Tab');
