@@ -28,7 +28,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Oswald:wght@500;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet" media="print" data-optional-fonts>
     <link rel="stylesheet" href="styles.css?v=0f557e4023b874ca">
     <link rel="stylesheet" href="qr/styles.css?v=b43bff415ab91a49">
-    <link rel="stylesheet" href="raddad.css?v=a3dea977d435c578">
+    <link rel="stylesheet" href="raddad.css?v=62a4caafb9611a03">
     <script type="application/ld+json">{
     "@context": "https://schema.org",
     "@type": "MusicGroup",
@@ -309,6 +309,13 @@
 <section class="content-section arcade-section" id="arcade" aria-labelledby="arcade-title" tabindex="-1">
     <div class="page-shell">
         <div class="arcade-heading"><div><p class="section-kicker">Recess starts here</p><h2 id="arcade-title">Rad Dad<br><span>Arcade.</span></h2><p>Break bricks. Stack blocks. Beat your best.<br>Nine free games, straight from your browser.</p></div><div class="arcade-ticket"><strong>FREE PLAY</strong><span>No quarters. No sign-in.</span><a class="button button--primary" data-analytics-action="arcade-open" href="play/">Enter the arcade <span aria-hidden="true">→</span></a></div></div>
+        <a class="arcade-daily" data-arcade-pick aria-labelledby="pick-label pick-game pick-action" aria-describedby="pick-task pick-badge" hidden>
+            <span class="arcade-daily__label" id="pick-label">Today’s solo pick</span>
+            <strong id="pick-game"></strong>
+            <span id="pick-task" data-pick-task></span>
+            <span id="pick-badge" data-pick-badge></span>
+            <span class="arcade-daily__play" id="pick-action">Play now <span aria-hidden="true">→</span></span>
+        </a>
         <div class="arcade-picks">
             <a class="arcade-pick" href="play/TurdAnoid.html" aria-labelledby="arcade-preview-turdanoid-title" aria-describedby="arcade-preview-turdanoid-description" data-analytics-action="arcade-open"><img src="play/assets/cover-turdanoid.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">01 / Break stuff</small><strong id="arcade-preview-turdanoid-title">Turdanoid</strong><span id="arcade-preview-turdanoid-description">Bricks, bosses &amp; a bouncing ball.</span><b aria-hidden="true">Play now →</b></span></a>
             <a class="arcade-pick" href="play/turdtris.html" aria-labelledby="arcade-preview-turdtris-title" aria-describedby="arcade-preview-turdtris-description" data-analytics-action="arcade-open"><img src="play/assets/cover-turdtris.svg" alt="" width="320" height="150" loading="lazy"><span class="arcade-pick__copy"><small aria-hidden="true">02 / Just one more</small><strong id="arcade-preview-turdtris-title">Turdtris</strong><span id="arcade-preview-turdtris-description">Stack blocks. Clear lines. Keep going.</span><b aria-hidden="true">Play now →</b></span></a>
@@ -549,5 +556,6 @@ Tell us about the show:
             </details>
         </div></footer>
     <script src="live-video.js?v=79d8ceb313024707" defer></script>
-    <script src="script.js?v=1296fb9de6cd29cc" defer></script>
+    <script async fetchpriority="low" data-arcade-catalog src="play/games/suite-progress-core.js?v=3c92de426327c7d1"></script>
+    <script src="script.js?v=497c1570f48476e4" defer></script>
 </body></html>
