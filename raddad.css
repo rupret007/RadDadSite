@@ -713,9 +713,10 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: .25rem 1rem;
+    gap: .25rem min(1rem, 2vw);
     margin-block: 1rem 1.5rem;
-    padding: 1rem;
+    container-type: inline-size;
+    padding: min(1rem, 3.5vw);
     color: var(--cream);
     background: var(--ink);
     border: 2px solid var(--cream);
@@ -732,7 +733,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 .arcade-daily .arcade-daily__play {
     grid-column: 2;
     grid-row: 1 / 5;
-    padding: .75rem;
+    padding: .75rem min(.75rem, 2vw);
     color: var(--ink);
     background: var(--lime);
     font-weight: 800;
@@ -741,5 +742,10 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 .arcade-daily:is(:hover, :focus-visible) .arcade-daily__play { text-decoration: underline; }
 .arcade-daily:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (max-width: 540px) {
+    .arcade-daily .arcade-daily__play { grid-column: 1; grid-row: auto; margin-top: .4rem; }
+}
+
+@container (max-width: 16rem) {
+    .arcade-daily strong { font-size: clamp(1rem, 10cqi, 1.65rem); }
     .arcade-daily .arcade-daily__play { grid-column: 1; grid-row: auto; margin-top: .4rem; }
 }
