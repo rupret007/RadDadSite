@@ -31,8 +31,15 @@ for (const javaScriptEnabled of [true, false]) {
                     await expect(channel).toHaveAttribute('rel', /noopener/);
                     await expect(channel).toHaveAccessibleName(/More on YouTube.*\(opens in a new tab\)/);
 
+                    const notice = channel.locator('small');
+                    await expect(notice).toBeVisible();
+                    await expect(notice).toHaveText('@RadDadBand (opens in a new tab)');
+                    await expect(channel).toHaveAttribute('rel', /noreferrer/);
                     const headingBox = await watch.locator('#watch-title').boundingBox();
                     const channelBox = await channel.boundingBox();
+                    expect(channelBox.height).toBeGreaterThanOrEqual(44);
+                    expect(channelBox.x).toBeGreaterThanOrEqual(0);
+                    expect(channelBox.x + channelBox.width).toBeLessThanOrEqual(width);
                     for (const card of await cards.all()) {
                         const cardBox = await card.boundingBox();
                         expect(cardBox.y).toBeGreaterThan(headingBox.y + headingBox.height);
