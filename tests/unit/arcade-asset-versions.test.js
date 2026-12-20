@@ -8,6 +8,7 @@ import versions from '../../scripts/lib/arcade-asset-versions.cjs';
 const { versionArcadeAssets } = versions;
 it('publishes the arcade hub stylesheet under the hash of its current bytes', () => {
     const css = readFileSync(new URL('../../play/assets/arcade-hub.css', import.meta.url));
+    expect(css).toEqual(readFileSync(new URL('../../scripts/arcade/arcade-hub.css', import.meta.url)));
     const html = readFileSync(new URL('../../play/index.html', import.meta.url), 'utf8');
     const stamp = createHash('sha256').update(css).digest('hex').slice(0, 16);
     expect(html).toContain(`href="assets/arcade-hub.css?v=${stamp}"`);
