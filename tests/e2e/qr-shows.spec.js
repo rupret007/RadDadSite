@@ -56,8 +56,18 @@ test('the archived guest band is still an easy tap', async ({ page }) => {
     await page.goto('/#show');
     const guest = page.getByRole('link', { name: /The Fault Lines/ });
     await expect(guest).toHaveAttribute('href', 'https://www.facebook.com/thefaultlinestx');
-    expect((await guest.boundingBox()).height).toBeGreaterThanOrEqual(44);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    for (const [width, height, size] of [[390, 844, '100%'], [320, 568, '200%']]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(value => { document.documentElement.style.fontSize = value; }, size);
+        await page.evaluate(() => document.fonts.ready);
+        await guest.evaluate(link => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        // The inline text box excludes the ::after touch extension. Probe its actual hit area.
+        await expect.poll(() => guest.evaluate(link => {
+            const rect = link.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            return [-21.5, 0, 21.5].every(dy => link.contains(document.elementFromPoint(x, y + dy)));
+        })).toBe(true);
+    }
 });

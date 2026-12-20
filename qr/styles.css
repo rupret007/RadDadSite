@@ -67,8 +67,8 @@
 .evergreen .show-date strong { font-size: 2.5rem; }
 .evergreen .show-card__meta { font-size: .75rem; }
 .evergreen .show-card__body a { text-underline-offset: .2em; }
-/* Keep the inline venue link's text size; widen only its tap area to 44px. */
-.evergreen .show-card__body p a { position: relative; }
+/* Keep the enlarged tap area anchored to one box even when the link wraps. */
+.evergreen .show-card__body p a { display: inline-block; max-width: 100%; overflow-wrap: anywhere; position: relative; }
 .evergreen .show-card__body p a::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2.75rem; transform: translateY(-50%); }
 .evergreen .contact-panel h2 { max-width: 16ch; }
 .contact-note { font-size: .78rem; color: var(--muted); }
