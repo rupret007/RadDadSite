@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint, typecheck and test release guardrails
+        run: npm run check
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
@@ -58,6 +61,7 @@ jobs:
           export BUILD_TIMESTAMP
           npm run build:production
           npm run verify:production -- --expected-sha "$DEPLOY_COMMIT_SHA"
+          npm run check:artifact
 
       - name: Upload exact production artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
