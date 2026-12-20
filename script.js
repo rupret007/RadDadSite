@@ -739,8 +739,12 @@
         function measureHeader() {
             if (!header) return;
             // A header that scrolls away must not reserve space above a song or a booking link.
+            const measured = header.getBoundingClientRect().height;
+            if (document.body.classList.contains('qr-page')) {
+                header.toggleAttribute('data-tall', measured > window.innerHeight * 0.4);
+            }
             const sticky = window.getComputedStyle(header).position === 'sticky';
-            const height = sticky ? Math.ceil(header.getBoundingClientRect().height) : 0;
+            const height = sticky ? Math.ceil(measured) : 0;
             const style = document.documentElement.style;
             if (style.getPropertyValue('--header-height') !== height + 'px') {
                 style.setProperty('--header-height', height + 'px');
