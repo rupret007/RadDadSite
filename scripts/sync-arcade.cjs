@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
+const { gameCard } = require('./lib/game-card.cjs');
 const { versionArcadeAssets } = require('./lib/arcade-asset-versions.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const TURDTRIS_PAUSE_OVERLAY_REF = 'cd109710cddea873a61b3932018b9be61f85a94d';
@@ -254,6 +255,7 @@ try {
     } else if (!sharedFinish && STUDIO_PAGES.has(file)) {
       html = html.replace('</head>', '<link rel="stylesheet" href="assets/solo-play-finish.css">\n</head>');
     }
+    html = gameCard(html, file);
     if (file !== 'index.html' && STUDIO_PAGES.has(file)) html = addSoloNoScript(html, file);
     fs.writeFileSync(path.join(stage, file), html);
   }
