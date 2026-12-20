@@ -17,6 +17,7 @@ exclude:
   - vendor/gems
   - vendor/ruby
   - GPT
+  - AGENTS.md
   - README.md
   - RadDad_OnePage_Site.zip
   - RadDad_OnePage_Site_v2.zip
