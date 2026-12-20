@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { checkArtifact, lintAssets } from '../../scripts/check-release.mjs';
@@ -47,4 +47,8 @@ test('QR and home must identify the same bytes even through relative paths', t =
 test('neither suite can silently select focused tests', () => {
     assert.equal(playwright.forbidOnly, true);
     assert.equal(vitest.test.allowOnly, false);
+});
+
+test('legacy Pages keeps the engineering instructions out of public content', () => {
+    assert.match(readFileSync('_config.yml', 'utf8'), /^  - AGENTS\.md\r?$/m);
 });
