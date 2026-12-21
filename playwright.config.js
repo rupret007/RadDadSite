@@ -5,6 +5,7 @@ const { testBaseURL } = require('./scripts/lib/e2e-test-server.cjs');
 const baseURL = testBaseURL(process.env);
 
 module.exports = defineConfig({
+    forbidOnly: true,
     testDir: './tests/e2e',
     timeout: 30000,
     expect: {

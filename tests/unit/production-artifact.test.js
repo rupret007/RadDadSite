@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import {
     cp,
+    lstat,
     mkdtemp,
     mkdir,
     readFile,
@@ -354,7 +355,16 @@ describe('production artifact verification', () => {
             {
                 name: 'symlink',
                 mutate: async (root) => {
-                    await symlink(join(root, 'styles.css'), join(root, 'linked.css'));
+                    const link = join(root, 'linked.css');
+                    try {
+                        await symlink(join(root, 'styles.css'), link);
+                    } catch (error) {
+                        // Windows may deny file symlinks without Developer Mode. A junction
+                        // exercises the same no-follow check without elevated permissions.
+                        if (process.platform !== 'win32' || error.code !== 'EPERM') throw error;
+                        await symlink(join(root, 'play'), link, 'junction');
+                    }
+                    expect((await lstat(link)).isSymbolicLink()).toBe(true);
                 },
                 pattern: /Symlinks are forbidden/
             },

@@ -17,6 +17,24 @@
     let openingAttempt = null;
     let backdropPress = false;
 
+    let playerMessage = '';
+    let interrupted = false;
+
+    function showPlayerStatus() {
+        if (!selectedVideo || !liveVideoStatus) return;
+        // A cross-origin load after a disconnect may be a browser error page.
+        // Keep the original player and let the listener decide whether to retry.
+        if (global.navigator.onLine === false) interrupted = true;
+        liveVideoStatus.textContent = global.navigator.onLine === false
+            ? (openingAttempt ? 'You may be offline. Still trying to open the video.'
+                : 'You may be offline. If the video won’t play, reconnect and choose Try again.')
+            : interrupted && !openingAttempt
+                ? 'Connection may be back. If the video stopped, choose Try again or watch on YouTube.'
+                : playerMessage;
+    }
+    global.addEventListener('offline', showPlayerStatus);
+    global.addEventListener('online', showPlayerStatus);
+
     function isPlainPrimaryClick(event) {
         return event.button === 0
             && !event.metaKey
@@ -72,6 +90,7 @@
         let returnRetryFocus = false;
         const cancelFocusReturn = () => { returnRetryFocus = false; };
         const attempt = { frame, timer: null, onLoad: null, onError: null, cancelFocusReturn };
+        interrupted = false;
         openingAttempt = attempt;
         liveVideoFrame = frame;
         if (document.activeElement === liveVideoRetry) {
@@ -80,7 +99,8 @@
             if (returnRetryFocus) liveVideoLink.addEventListener('focusout', cancelFocusReturn, { once: true });
         }
         liveVideoRetry.disabled = true;
-        liveVideoStatus.textContent = 'Opening this video. You can also watch it on YouTube.';
+        playerMessage = 'Opening this video. You can also watch it on YouTube.';
+        showPlayerStatus();
 
         function settle(message, stopPlayback = false) {
             if (openingAttempt !== attempt || selectedVideo !== video
@@ -89,7 +109,8 @@
             // A timed-out navigation must not begin autoplay after the fan has
             // already been offered a manual retry or a different watch path.
             if (stopPlayback) frame.removeAttribute('src');
-            liveVideoStatus.textContent = message;
+            playerMessage = message;
+            showPlayerStatus();
             liveVideoRetry.disabled = false;
             if (returnRetryFocus && document.activeElement === liveVideoLink) {
                 liveVideoRetry.focus({ preventScroll: true });
