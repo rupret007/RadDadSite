@@ -247,6 +247,7 @@ try {
         html = replaceRequired(html, gameListReturn, gameListReturn + '\n' + `    <footer class="site-footer site-footer--play">
       <nav aria-label="Band navigation">
         <a href="../">Band homepage</a>
+        <a href="../#song-finder">Browse covers</a>
         <a href="../#contact">Book the band</a>
       </nav>
     </footer>`, 'band homepage and booking footer');
