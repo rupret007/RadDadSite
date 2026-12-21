@@ -31,7 +31,7 @@
     "@types/node": "24.19.5",
     "http-server": "^14.1.1",
     "jsdom": "^29.0.1",
-    "parse5": "8.0.0",
+    "parse5": "8.1.1",
     "typescript": "5.9.3",
     "vitest": "^4.1.12"
   }
