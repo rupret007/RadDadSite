@@ -484,3 +484,29 @@ test('Spades Nil can be turned off to restore the prior bid after a reload', asy
     await activate('#lockBid');
     await expect(page.locator('body')).toHaveAttribute('data-turn', 'you');
 });
+
+test('Turdtris builds only visited theme boards and reuses their full-size artwork', async ({ page }) => {
+    await page.goto('/play/turdtris.html');
+    const counts = await page.evaluate(async () => {
+        const { createTurdtrisArt } = await import('/play/games/turdtris-art.js');
+        const layers = [];
+        const art = createTurdtrisArt(() => {
+            const canvas = document.createElement('canvas');
+            layers.push(canvas);
+            return canvas;
+        });
+        const target = document.createElement('canvas');
+        target.width = 320;
+        target.height = 640;
+        const ctx = target.getContext('2d');
+        const boards = () => layers.filter(c => c.width === 320 && c.height === 640).length;
+        const initial = boards();
+        const history = [1, 4, 5, 9, 13, 1].map(level => {
+            art.drawBackground(ctx, { level, reducedMotion: true });
+            return [boards(), ctx.getImageData(160, 320, 1, 1).data[3]];
+        });
+        return { initial, history };
+    });
+    expect(counts.initial).toBe(1); // Shared danger vignette only.
+    expect(counts.history).toEqual([2, 2, 3, 4, 5, 5].map(count => [count, 255]));
+});
