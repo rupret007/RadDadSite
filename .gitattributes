@@ -14,3 +14,4 @@ scripts/turdtris-pause-focus.patch text eol=lf
 scripts/arcade-cover-parity.patch text eol=lf
 scripts/crapeights-opening-hand.patch text eol=lf
 scripts/turdrush-controls-enter-repeat.patch text eol=lf
+scripts/arcade/legacy-storage-guard.patch text eol=lf

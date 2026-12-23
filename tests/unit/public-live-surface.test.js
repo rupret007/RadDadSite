@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
+import { release } from '../../scripts/medley.cjs';
 const root = new URL('../../', import.meta.url);
 async function page(path = 'index.html') {
     const html = await readFile(new URL(path, root), 'utf8');
@@ -59,7 +60,7 @@ describe('evergreen public band surfaces', () => {
     });
     it('puts live performances before the covers wall and booking within the first section', async () => {
         const { doc } = await page();
-        expect([...doc.querySelectorAll('main > section')].map(node => node.id)).toEqual(['home','watch','hang-out','arcade','covers','band','','shows','contact', 'press-kit']);
+        expect([...doc.querySelectorAll('main > section')].map(node => node.id)).toEqual(['home', ...(release.watchUrl ? ['christmas'] : []), 'watch','hang-out','arcade','covers','band','','shows','contact', 'press-kit']);
         expect(doc.querySelector('#home a[href="#watch"]')).not.toBeNull();
         expect(doc.querySelector('#home a[href="#contact"]')).not.toBeNull();
         expect(doc.querySelectorAll('.artist-wall > li')).toHaveLength(14);

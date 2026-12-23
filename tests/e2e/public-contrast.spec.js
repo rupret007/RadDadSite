@@ -3,6 +3,14 @@ const { test, expect } = require('./fixtures');
 const SAMPLE_SELECTORS = [
     'h1',
     'h2',
+    '#mascot-title span',
+    '.medley__slip p',
+    '.medley__joke span',
+    '.medley__slip small',
+    '.medley__slip small span',
+    '.medley__play',
+    '.medley__play span',
+    '.medley-jump span',
     '.band-hero__lede',
     '.section-kicker',
     '.button--primary',
@@ -187,4 +195,28 @@ test('the QR navigation and primary action have full contrast on the first style
         foreground: 'rgb(23, 20, 16)',
         background: 'rgb(0, 158, 232)'
     });
+});
+
+test('mascot copy remains readable without the decorative paper, including in January', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-23T23:00:00Z'));
+    await page.goto('/');
+    await page.addStyleTag({ content: '#christmas .medley::before { content: none !important }' });
+    const title = page.locator('#mascot-title');
+    for (const holiday of [true, false]) {
+        if (!holiday) {
+            await page.clock.setFixedTime(new Date('2027-01-01T06:00:00Z'));
+            await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        }
+        await expect(page.locator('.medley__holiday').first()).toBeVisible({visible: holiday});
+        for (const width of [320, 390, 810, 811, 1280]) {
+            await page.setViewportSize({width, height: 844});
+            await expect(title).toBeVisible();
+            await expect(page.locator('.medley__slip')).toHaveCSS('background-color', 'rgb(255, 248, 223)');
+            if (width > 810) {
+                await expect(page.locator('.medley__heading')).toHaveCSS('background-color', 'rgb(255, 248, 223)');
+            }
+            const audit = await page.evaluate(contrastScript);
+            expect(audit.failures, JSON.stringify({width, holiday, failures:audit.failures})).toEqual([]);
+        }
+    }
 });

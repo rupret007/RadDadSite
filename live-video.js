@@ -6,6 +6,27 @@
     let liveVideoFrame = liveVideoDialog?.querySelector('[data-video-frame]');
     const liveVideoFrameTemplate = liveVideoFrame?.cloneNode(false);
     const liveVideoTitle = liveVideoDialog?.querySelector('#live-video-title');
+    const eyebrow = liveVideoDialog?.querySelector('.video-dialog__header span');
+    const defaultEyebrow = eyebrow?.textContent;
+    const medley = document.querySelector('#christmas');
+    if (medley) {
+        const poster = medley.querySelector('img');
+        if (poster) {
+            const recoverPoster = () => {
+                if (poster.src.endsWith('/maxresdefault.jpg')) {
+                    poster.src = poster.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+                }
+            };
+            poster.addEventListener('error', recoverPoster);
+            if (poster.complete && !poster.naturalWidth) recoverPoster();
+        }
+        // The public link is static. The date only decorates an approved release.
+        const centralYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'America/Chicago' });
+        const refreshTrim = () => medley.classList.toggle('is-holiday', centralYear.format(new Date()) === '2026');
+        refreshTrim();
+        global.addEventListener('pageshow', refreshTrim);
+        document.addEventListener('visibilitychange', refreshTrim);
+    }
     const liveVideoContext = liveVideoDialog?.querySelector('[data-video-context]');
     const liveVideoLink = liveVideoDialog?.querySelector('[data-video-youtube]');
     const liveVideoClose = liveVideoDialog?.querySelector('[data-video-close]');
@@ -58,6 +79,7 @@
             if (!title || !context) return null;
 
             return {
+                lyric: card.hasAttribute('data-medley'),
                 context,
                 embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`,
                 title,
@@ -86,7 +108,7 @@
         frame.removeAttribute('src');
         // The visitor has explicitly chosen Play or Retry.
         frame.setAttribute('loading', 'eager');
-        frame.title = `Watch Rad Dad perform ${video.title}`;
+        frame.title = video.lyric ? video.title + " — animated lyric video" : `Watch Rad Dad perform ${video.title}`;
         let returnRetryFocus = false;
         const cancelFocusReturn = () => { returnRetryFocus = false; };
         const attempt = { frame, timer: null, onLoad: null, onError: null, cancelFocusReturn };
@@ -174,7 +196,9 @@
             // The featured hero repeats a clip from the grid; give it its own
             // name so assistive technology can tell the two actions apart.
             const featured = card.matches('.hero-performance');
-            card.setAttribute('aria-label', featured
+            card.setAttribute('aria-label', initialVideo.lyric
+                ? 'Watch the Christmas medley here (opens video player)'
+                : featured
                 ? `Play the featured video: Rad Dad performing ${initialVideo.title} live here (opens video player)`
                 : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`);
             card.setAttribute('aria-haspopup', 'dialog');
@@ -189,6 +213,9 @@
                 || !video
                 || !canOpenInlineVideo()) return;
 
+            const songTools = liveVideoDialog.querySelector('[data-song-link]');
+            if (songTools) songTools.hidden = video.lyric;
+            if (eyebrow) eyebrow.textContent = video.lyric ? 'Animated lyric video' : defaultEyebrow;
             liveVideoTitle.textContent = video.title;
             liveVideoContext.textContent = video.context;
             liveVideoLink.href = video.watchUrl;
