@@ -1,6 +1,6 @@
 <section id="christmas" aria-labelledby="mascot-title" tabindex="-1">
     <div class="page-shell">
-        <a class="medley" data-medley {{inline}} data-analytics-action="christmas-medley" href="{{url}}" target="_blank" rel="noopener noreferrer" aria-label="Watch the Christmas medley on YouTube (opens in a new tab)">
+        <a class="medley" tabindex="0" data-medley {{inline}} data-analytics-action="christmas-medley" href="{{url}}" target="_blank" rel="noopener noreferrer" aria-label="Watch the Christmas medley on YouTube (opens in a new tab)">
             <div class="medley__heading">
                 <span class="medley__label"><span class="medley__holiday">Holiday extra credit</span><span class="medley__regular">Rad Dad mascots</span></span>
                 <h2 id="mascot-title">Meet SkullBoy <span>&amp; Picky</span></h2>
@@ -10,8 +10,8 @@
                 <figcaption class="sr-only"><span>Animated lyric video · Recorded and performed by Jeff Story. Remixed for Rad Dad.</span><strong>Punk Rock Christmas Medley</strong></figcaption>
             </figure>
             <div class="medley__slip">
-                <p class="medley__joke">We finally found our missing guitar pick. He brought a skeleton.</p>
-                <p>Five Christmas classics, one punk rock medley and the first adventure of Rad&nbsp;Dad’s two mascots.</p>
+                <p>A few years ago, our singer Jeff Story recorded five Christmas classics for fun. Somehow, a skeleton and a guitar pick got their own Christmas special.</p>
+                <p class="medley__joke">“I was told there’d be no strings attached.” <span>—&nbsp;Picky</span></p>
                 <span class="medley__play"><span aria-hidden="true">▶</span> Watch the Christmas medley</span>
                 <small>Recorded and performed by Jeff Story. <span>Remixed for Rad Dad.</span></small>
             </div>
@@ -30,12 +30,14 @@
                 </g>
             </svg>
             <svg class="medley__pick" viewBox="0 0 100 114" aria-hidden="true">
+                <g id="medley-picky">
                 <path d="M6 43C-8 -2 94 -12 93 28Q92 60 65 99Q57 111 47 102Q14 71 6 43Z" fill="#19d5e8" stroke="#081422" stroke-width="5"/>
                 <path d="M10 36Q11 17 40 12" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>
                 <g fill="#09111a"><path d="M19 45Q27 26 43 42Q30 37 19 45M22 28Q32 12 41 27Q30 20 22 28M56 23Q65 11 74 24Q66 19 56 23"/>
                 <ellipse cx="64" cy="39" rx="11" ry="13" fill="white" stroke="#09111a" stroke-width="2"/>
                 <ellipse cx="69" cy="38" rx="5" ry="8"/><circle cx="67" cy="34" r="2" fill="white"/>
                 <path d="M25 55Q47 66 71 50Q52 81 25 55"/></g>
+                </g>
                 <path d="M9 65Q-4 87 48 81T92 57" stroke="#0d2531" stroke-width="4" fill="none" class="medley__holiday"/>
             </svg>
         </a>

@@ -792,7 +792,31 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 }
 
 /* Holiday Extra Credit */
-#christmas {padding:60px 0 50px;overflow:clip;scroll-margin-top:100px}
+#home .medley-ticket {display:none}
+#home:has(+ #christmas.is-holiday) .band-hero__copy {display:flex;flex-wrap:wrap;align-items:center}
+#home:has(+ #christmas.is-holiday) .band-hero__copy > :is(.section-kicker,.band-hero__actions) {flex-basis:100%}
+#home:has(+ #christmas.is-holiday) .medley-ticket {display:block;flex:1 0 54px;container:ticket / inline-size}
+#home .medley-jump {display:flex;align-items:center;justify-content:center;position:relative;gap:.35em;margin:1.5em 10px .5em auto;width:max-content;min-height:44px;padding:.5em .65em;background:var(--lime);color:var(--ink);box-shadow:4px 4px var(--blue-bright);font:700 clamp(.8rem,8.55cqi,1.25rem)/1.08 var(--display);text-decoration:none;text-transform:uppercase;transform:rotate(5deg)}
+#home .medley-jump svg {position:absolute;top:-1.45em;right:-.55em;width:2.15em;transform:rotate(9deg)}
+#home .medley-jump .medley-short {display:none}
+#home .medley-jump span:last-child {font:700 1.3em/1 sans-serif}
+#home .medley-jump:is(:hover,:focus-visible) {background:var(--cream)}
+#home .medley-jump:focus-visible {outline:3px solid var(--lime);outline-offset:6px}
+@container ticket (width < 150px) {
+    #home .medley-jump {padding:.25em .35em;gap:0;margin-right:6px}
+    #home .medley-jump span:last-child {display:none}
+}
+@container ticket (width < 104px) {
+    #home .medley-jump {width:44px;padding:0}
+    #home .medley-jump span {display:none}
+    #home .medley-jump .medley-short {display:inline;font-size:.74rem}
+    #home .medley-jump svg {top:-1.4em;right:0;width:1.9em}
+}
+@media(max-width:760px) and (max-height:720px){
+    #home .medley-jump {font-size:.8rem;margin-block:0;padding-block:0;transform:rotate(2deg)}
+    #home .medley-jump svg {display:none}
+}
+#christmas {padding:60px 0 50px;overflow:clip;scroll-margin-top:0}
 #christmas .medley {display:grid;position:relative;isolation:isolate;align-items:end;grid-template-columns:56% minmax(0,1fr);grid-template-areas:"poster heading" "poster note";color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
 #christmas .medley:focus-visible {outline:4px solid var(--lime);outline-offset:8px}
 #christmas .medley::before {content:"";position:absolute;z-index:-1;inset:0 0 0 54%;transform:rotate(1deg);background:linear-gradient(90deg,transparent 9%,#de665f80 9% 9.3%,transparent 9.3%),repeating-linear-gradient(transparent 0 27px,#557fa428 27px 28px),#fff8df;clip-path:polygon(0 0,100% 0,100% 99%,94% 100%,91% 99%,82% 100%,72% 98.8%,68% 99.8%,66% 99%,60% 100%,56% 99%,41% 100%,37% 99%,29% 100%,23% 99%,9% 100%,0 99%)}
