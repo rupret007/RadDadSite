@@ -28,6 +28,8 @@ test('the medley and live player reset content, sharing, link and keyboard focus
     });
     await preview(page);
     await expect(page.locator('#christmas + #watch #live-tapes')).toHaveCount(1);
+    await expect(page.locator('.medley__slip p').last()).toContainText('Rad Dad’s two mascots.');
+    await expect(page.locator('.medley__play span')).toHaveText('▶');
     expect(requests).toEqual([]);
     const dialog = page.locator('#live-video-dialog');
     for (const lyric of [true, false, true]) {
