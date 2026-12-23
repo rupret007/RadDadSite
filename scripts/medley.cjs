@@ -2,7 +2,7 @@
 
 // Offline composition only. No public build reads a campaign file or a test URL.
 // After approval, set the verified canonical URL here and explicitly render index.html.
-const release = { watchUrl: '', embed: false };
+const release = { watchUrl: 'https://www.youtube.com/watch?v=9BZQ0XhOnlI', embed: true };
 const fs = require('node:fs');
 const path = require('node:path');
 function insert(html, watchUrl, embed) {
