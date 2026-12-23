@@ -819,7 +819,7 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 #christmas {padding:60px 0 50px;overflow:clip;scroll-margin-top:0}
 #christmas .medley {display:grid;position:relative;isolation:isolate;align-items:end;grid-template-columns:56% minmax(0,1fr);grid-template-areas:"poster heading" "poster note";color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
 #christmas .medley:focus-visible {outline:4px solid var(--lime);outline-offset:8px}
-#christmas .medley::before {content:"";position:absolute;z-index:-1;inset:0 0 0 54%;transform:rotate(1deg);background:linear-gradient(90deg,transparent 9%,#de665f80 9% 9.3%,transparent 9.3%),repeating-linear-gradient(transparent 0 27px,#557fa428 27px 28px),#fff8df;clip-path:polygon(0 0,100% 0,100% 99%,94% 100%,91% 99%,82% 100%,72% 98.8%,68% 99.8%,66% 99%,60% 100%,56% 99%,41% 100%,37% 99%,29% 100%,23% 99%,9% 100%,0 99%)}
+#christmas .medley::before {content:"";position:absolute;pointer-events:none;inset:0 0 0 54%;transform:rotate(1deg);background:linear-gradient(90deg,transparent 9%,#de665f80 9% 9.3%,transparent 9.3%),repeating-linear-gradient(transparent 0 27px,#557fa428 27px 28px),#fff8df;clip-path:polygon(0 0,100% 0,100% 99%,94% 100%,91% 99%,82% 100%,72% 98.8%,68% 99.8%,66% 99%,60% 100%,56% 99%,41% 100%,37% 99%,29% 100%,23% 99%,9% 100%,0 99%)}
 #christmas .medley__poster {grid-area:poster;align-self:center;position:relative;margin:0;background:var(--ink);border:4px solid var(--cream);box-shadow:-6px 6px var(--blue-bright);transform:rotate(-1deg)}
 #christmas .medley__poster img {display:block;width:100%;height:auto;aspect-ratio:16/9}
 #christmas .medley__heading {grid-area:heading;padding:40px 16px 0 8%}
@@ -867,6 +867,10 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
 #christmas .medley__poster img {color:var(--cream)}
 #christmas:not(.is-holiday) {padding-block:32px}
 @media(min-width:811px){
+    /* The actual text boxes supply the paper color even without decoration.
+       Paint the rotated rules above that base, but below the text. */
+    #christmas :is(.medley__heading,.medley__slip) {background-color:#fff8df;background-clip:content-box}
+    #christmas :is(.medley__heading,.medley__slip) > * {position:relative}
     #christmas .medley__label {max-width:78%}
 }
 @media(max-width:810px){
