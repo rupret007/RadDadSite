@@ -16,7 +16,7 @@ function insert(html, watchUrl, embed) {
         .replace('{{url}}', watchUrl).replace('{{id}}', match[1]);
     return html.replace(anchor, section.trim() + '\n' + anchor);
 }
-module.exports = { insert };
+module.exports = { insert, release };
 if (require.main === module) {
     if (release.watchUrl.includes('TestClip001')) throw new Error('Fixture is not a public video');
     const file = path.join(__dirname, '../index.html');

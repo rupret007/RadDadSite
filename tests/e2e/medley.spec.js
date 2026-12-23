@@ -1,6 +1,7 @@
 const { test, expect } = require('./fixtures');
-const { insert } = require('../../scripts/medley.cjs');
-const html = require('node:fs').readFileSync(require.resolve('../../index.html'), 'utf8');
+const { insert, release } = require('../../scripts/medley.cjs');
+const home = require('node:fs').readFileSync(require.resolve('../../index.html'), 'utf8');
+const html = home.replace(/<section id="christmas"[\s\S]*?<\/section>\s*/, '');
 const url = 'https://www.youtube.com/watch?v=TestClip001';
 
 async function preview(page, embed = true) {
@@ -15,7 +16,9 @@ test('unconfigured or invalid medley is absent and cannot alter the live set', a
         expect(insert(html, value, true)).toBe(html);
     }
     await page.goto('/');
-    await expect(page.locator('#christmas')).toHaveCount(0);
+    expect(home).toBe(insert(html, release.watchUrl, release.embed));
+    expect(home).not.toContain('TestClip001');
+    await expect(page.locator('#christmas')).toHaveCount(release.watchUrl ? 1 : 0);
     const marker = '<section class="content-section watch-section"';
     expect(insert(html, url, true).split(marker)[1]).toBe(html.split(marker)[1]);
 });
