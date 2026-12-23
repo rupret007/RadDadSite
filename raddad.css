@@ -790,3 +790,67 @@ html:has(body.home-page :target), html:has(body.home-page:target) { scroll-behav
     .arcade-daily > :is(strong, span), .arcade-daily .arcade-daily__play { grid-column: 1 / -1; grid-row: auto; }
     .arcade-daily img { display: none; }
 }
+
+/* Holiday Extra Credit */
+#christmas {padding:60px 0 50px;overflow:clip;scroll-margin-top:100px}
+#christmas .medley {display:grid;position:relative;isolation:isolate;align-items:end;grid-template-columns:56% minmax(0,1fr);grid-template-areas:"poster heading" "poster note";color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+#christmas .medley:focus-visible {outline:4px solid var(--lime);outline-offset:8px}
+#christmas .medley::before {content:"";position:absolute;z-index:-1;inset:0 0 0 54%;transform:rotate(1deg);background:linear-gradient(90deg,transparent 9%,#de665f80 9% 9.3%,transparent 9.3%),repeating-linear-gradient(transparent 0 27px,#557fa428 27px 28px),#fff8df;clip-path:polygon(0 0,100% 0,100% 99%,94% 100%,91% 99%,82% 100%,72% 98.8%,68% 99.8%,66% 99%,60% 100%,56% 99%,41% 100%,37% 99%,29% 100%,23% 99%,9% 100%,0 99%)}
+#christmas .medley__poster {grid-area:poster;align-self:center;position:relative;margin:0;background:var(--ink);border:4px solid var(--cream);box-shadow:-6px 6px var(--blue-bright);transform:rotate(-1deg)}
+#christmas .medley__poster img {display:block;width:100%;height:auto;aspect-ratio:16/9}
+#christmas .medley__heading {grid-area:heading;padding:40px 16px 0 8%}
+#christmas .medley__label {display:inline-block;background:var(--lime);padding:5px 10px;color:var(--ink);font:800 .75rem/1.2 Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.1em;transform:rotate(-2deg)}
+#christmas #mascot-title {font:700 clamp(2rem,3.2vw,2.65rem)/1.1 var(--display);text-transform:uppercase;margin:12px 0 0;color:inherit;letter-spacing:-.04em}
+#christmas #mascot-title span {white-space:nowrap}
+#christmas .medley__slip {grid-area:note;align-self:start;padding:12px 6% 28px 8%;font:500 1rem/1.47 Montserrat,sans-serif}
+#christmas .medley__slip p {margin:0 0 12px;color:inherit}
+#christmas .medley__slip .medley__joke {font:clamp(1.17rem,1.65vw,1.36rem)/1.27 "Permanent Marker",cursive;color:#094eb4;transform:rotate(-1deg)}
+#christmas .medley__play {display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--ink);color:var(--cream);font:700 1.1rem/1.25 var(--display);text-transform:uppercase;padding:12px 18px;min-height:48px;box-shadow:4px 4px 0 var(--blue-bright)}
+#christmas .medley__play span {color:var(--lime)}
+#christmas .medley__slip small {display:block;margin-top:16px;font-size:.8rem;line-height:1.45;font-weight:600}
+#christmas .medley__wire {width:46%;position:absolute;right:0;top:-28px;pointer-events:none}
+#christmas .medley__pick {width:min(7.4%,84px);position:absolute;right:1%;top:-28px;transform:rotate(10deg);pointer-events:none}
+#christmas .medley__holiday,#christmas .medley__wire,#christmas.is-holiday .medley__regular {display:none}
+#christmas.is-holiday .medley__holiday,#christmas.is-holiday .medley__wire {display:inline}
+#christmas .medley:is(:hover,:focus-visible) .medley__play {background:#094eb4}
+@media(prefers-reduced-motion:no-preference){
+    #christmas .medley:is(:hover,:focus-visible) .medley__bulbs {animation:medley-glow .75s ease-out}
+}
+@keyframes medley-glow {45% {filter:drop-shadow(0 0 7px #fff7a3) brightness(1.4)}}
+@media(max-width:1000px){
+    #christmas .medley {grid-template-columns:52% minmax(0,1fr)}
+    #christmas .medley::before {left:50%}
+    #christmas .medley__wire {width:50%}
+}
+@media(max-width:810px){
+    #christmas {padding:30px 0}
+    #christmas .medley {max-width:580px;margin:auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "poster" "note"}
+    #christmas .medley::before {display:none}
+    #christmas .medley__heading {padding:0 0 15px;color:var(--cream)}
+    #christmas #mascot-title {font-size:clamp(1.47rem,7.25vw,2.7rem);margin:9px 0 0}
+    #christmas .medley__label {font-size:.65rem;padding:5px 7px}
+    #christmas .medley__wire {top:-21px;right:-3%;width:64%;max-width:245px}
+    #christmas .medley__pick {width:min(12%,45px);top:-22px;right:0}
+    #christmas .medley__poster {border-width:2px;transform:none;box-shadow:0 4px var(--blue-bright)}
+    #christmas .medley__slip {padding:21px 16px 18px 23px;font-size:.92rem;background:linear-gradient(90deg,transparent 12px,#ec868994 12px 13px,transparent 13px),repeating-linear-gradient(transparent 0 23px,#557fa428 23px 24px),#fff8df}
+    #christmas .medley__slip .medley__joke {font-size:1.06rem}
+    #christmas .medley__play {width:100%;font-size:1rem;padding:10px 6px;gap:8px}
+    #christmas .medley__slip small {font-size:.76rem}
+}
+#christmas .medley__slip p {text-wrap:pretty}
+#christmas .medley__slip .medley__joke {text-wrap:balance}
+#christmas .medley__slip small span {display:inline-block}
+#christmas .medley__poster img {color:var(--cream)}
+#christmas:not(.is-holiday) {padding-block:32px}
+@media(min-width:811px){
+    #christmas .medley__label {max-width:78%}
+}
+@media(max-width:810px){
+    #christmas .medley__slip {clip-path:polygon(0 0,100% 0,100% 99%,91% 100%,86% 99%,72% 100%,67% 99%,55% 100%,52% 99%,37% 100%,28% 99%,19% 100%,9% 99%,0 100%)}
+    #christmas .medley__label {max-width:80%}
+    #christmas:not(.is-holiday) {padding-block:24px}
+}
+@media(max-width:360px){
+    #christmas .medley__wire {top:-23px}
+    #christmas .medley__play {font-size:.91rem}
+}

@@ -310,3 +310,17 @@ describe('Rad Dad traffic reporting', () => {
         ]) expect(visit(config).sent).not.toHaveBeenCalled();
     });
 });
+
+it('counts a medley click once without the video URL or visitor data', () => {
+    const { sent, document } = visit();
+    const action = document.createElement('button');
+    action.dataset.analyticsAction = 'christmas-medley';
+    action.textContent = 'Private fixture';
+    document.body.appendChild(action);
+    action.click();
+    action.click();
+    expect(payloads(sent)).toEqual([
+        { p: '/', r: 'https://example.org' },
+        { p: 'christmas-medley', e: '1' }
+    ]);
+});

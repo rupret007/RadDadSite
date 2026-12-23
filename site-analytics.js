@@ -87,7 +87,7 @@
     const actions = new Set([
         'hangout-open', 'arcade-open', 'booking-nav', 'booking-email-click', 'booking-call-click',
         'booking-inquiry-submit', 'music-link-click', 'songbook-open',
-        'wildflower-the-middle', 'wildflower-all-the-small-things', 'wildflower-she',
+        'christmas-medley', 'wildflower-the-middle', 'wildflower-all-the-small-things', 'wildflower-she',
         'wildflower-linoleum', 'wildflower-tomorrows-another-day'
     ]);
     const countedActions = new Set();
