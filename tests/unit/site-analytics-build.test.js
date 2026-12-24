@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -11,10 +12,12 @@ const origin = radDadAnalyticsOrigin('raddad');
 const root = join(import.meta.dirname, '../..');
 const htmlFiles = CLIENT_SOURCE_PATHS.filter(path => path.endsWith('.html'));
 const tracker = await readFile(join(root, 'site-analytics.js'), 'utf8');
+const versionedSrc = '/site-analytics.js?v=' + createHash('sha256').update(tracker).digest('hex').slice(0, 16);
 let dir;
 
 async function copyPages() {
     dir = await mkdtemp(join(tmpdir(), 'rad-dad-analytics-'));
+    await copyFile(join(root, 'site-analytics.js'), join(dir, 'site-analytics.js'));
     for (const file of htmlFiles) {
         const path = join(dir, file);
         await mkdir(dirname(path), { recursive: true });
@@ -26,6 +29,16 @@ afterEach(async () => {
     if (dir) await rm(dir, { recursive: true, force: true });
 });
 
+it('pins the shared script to its contents on every checked-in public page', async () => {
+    for (const file of htmlFiles) {
+        const html = await readFile(join(root, file), 'utf8');
+        const content = ['index.html', 'qr/index.html'].includes(file)
+            || (/^play\/[^/]+\.html$/.test(file) && file !== 'play/hub.html');
+        const sources = Array.from(html.matchAll(/src="([^"]*site-analytics\.js[^"]*)"/g), match => match[1]);
+        expect(sources, file).toEqual(content ? [versionedSrc] : []);
+    }
+});
+
 it('inserts one collector on each content page, skips redirect shells and strips it for previews', async () => {
     await copyPages();
     await addRadDadAnalytics(dir, origin);
@@ -35,9 +48,9 @@ it('inserts one collector on each content page, skips redirect shells and strips
             || (/^play\/[^/]+\.html$/.test(file) && file !== 'play/hub.html');
         const stamped = content || file === 'songbook/index.html';
         expect(html.split('data-rad-dad-analytics="' + origin + '/count"').length - 1, file).toBe(stamped ? 1 : 0);
-        expect(html.includes('src="/site-analytics.js"'), file).toBe(content);
+        expect(html.includes(`src="${versionedSrc}"`), file).toBe(content);
         expect(stripRadDadAnalytics(html), file).not.toContain(origin);
-        expect(stripRadDadAnalytics(html), file).not.toContain('src="/site-analytics.js"');
+        expect(stripRadDadAnalytics(html), file).not.toContain('src="/site-analytics.js');
     }
     const stampedHome = await readFile(join(dir, 'index.html'), 'utf8');
     await addRadDadAnalytics(dir, origin);
@@ -54,7 +67,7 @@ it('keeps one checked-in Rad Dad collector and strips it when the build has anal
     expect(before['play/turdtris.html']).toContain(`connect-src 'self' ${origin};`);
     expect(before['play/turdtris.html'].split(`data-rad-dad-analytics="${origin}/count"`).length - 1).toBe(1);
     expect(before['songbook/index.html']).toContain(`data-rad-dad-analytics="${origin}/count"`);
-    expect(before['songbook/index.html']).not.toContain('src="/site-analytics.js"');
+    expect(before['songbook/index.html']).not.toContain('src="/site-analytics.js');
     expect(before['play/hub.html']).not.toContain('goatcounter');
     await addRadDadAnalytics(dir, origin);
     for (const file of watched) {
@@ -65,12 +78,12 @@ it('keeps one checked-in Rad Dad collector and strips it when the build has anal
         const html = await readFile(join(dir, file), 'utf8');
         expect(html, file).not.toContain('goatcounter');
         expect(html, file).not.toContain('data-rad-dad-analytics');
-        expect(html, file).not.toContain('src="/site-analytics.js"');
+        expect(html, file).not.toContain('src="/site-analytics.js');
     }
     const songbook = await readFile(join(dir, 'songbook/index.html'), 'utf8');
     expect(songbook).toContain('<html lang="en">');
     expect(songbook).not.toContain('goatcounter');
-    expect(songbook).not.toContain('src="/site-analytics.js"');
+    expect(songbook).not.toContain('src="/site-analytics.js');
     const play = await readFile(join(dir, 'play/turdtris.html'), 'utf8');
     expect(play).toContain("connect-src 'self';");
     expect(play).not.toContain(origin);
@@ -90,7 +103,7 @@ it('replaces the checked-in collector with the configured site exactly once', as
     expect(play.split(`connect-src 'self' ${other};`).length - 1).toBe(1);
     const songbook = await readFile(join(dir, 'songbook/index.html'), 'utf8');
     expect(songbook.split(`data-rad-dad-analytics="${other}/count"`).length - 1).toBe(1);
-    expect(songbook).not.toContain('src="/site-analytics.js"');
+    expect(songbook).not.toContain('src="/site-analytics.js');
     expect(songbook).not.toContain('raddad.goatcounter.com');
 });
 
@@ -106,7 +119,7 @@ it('counts the raw mirror homepage once, including campaign clicks', async () =>
         const doc = window.document;
         const collectors = [...doc.querySelectorAll('script[data-rad-dad-analytics]')];
         expect(collectors).toHaveLength(1);
-        expect(collectors[0].getAttribute('src')).toBe('/site-analytics.js');
+        expect(collectors[0].getAttribute('src')).toBe(versionedSrc);
         Object.defineProperty(doc, 'currentScript', { value: collectors[0] });
         window.fetch = vi.fn().mockResolvedValue({});
         window.eval(tracker);

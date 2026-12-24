@@ -56,7 +56,6 @@ export function lintAssets(dir, page) {
         const url = new URL(ref, base);
         if (url.origin !== base.origin || !/\.(css|m?js)$/i.test(url.pathname)) return;
         const versions = url.searchParams.getAll('v');
-        if (!versions.length && ['/site-analytics.js'].includes(url.pathname)) return;
         const path = decodeURIComponent(url.pathname).slice(1);
         assert(!path.split(/[\\/]/).includes('..') && !path.includes(':'), 'Invalid asset path');
         const hash = createHash('sha256').update(readFileSync(join(dir, path))).digest('hex').slice(0, 16);

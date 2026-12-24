@@ -1,5 +1,10 @@
 const { test, expect } = require('./fixtures');
 
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const script = readFileSync(require.resolve('../../site-analytics.js'));
+const versionedSrc = '/site-analytics.js?v=' + createHash('sha256').update(script).digest('hex').slice(0, 16);
+
 const countedPages = [
     ['/', '/'],
     ['/qr/', '/qr/'],
@@ -16,7 +21,7 @@ for (const [path, pagePath] of countedPages) {
         await page.goto(path);
         const collector = page.locator('script[data-rad-dad-analytics]');
         await expect(collector).toHaveCount(1);
-        await expect(collector).toHaveAttribute('src', '/site-analytics.js');
+        await expect(collector).toHaveAttribute('src', versionedSrc);
         await expect(collector).toHaveAttribute('data-rad-dad-analytics', 'https://raddad.goatcounter.com/count');
         await expect(collector).toHaveAttribute('data-page', pagePath);
         if (path.startsWith('/play/')) {
@@ -38,5 +43,5 @@ test('the legacy hub, chess credits, and Songbook shortcut keep a single raw col
     }
     const songbook = await (await page.request.get('/songbook/')).text();
     expect(songbook.match(/data-rad-dad-analytics="https:\/\/raddad\.goatcounter\.com\/count"/g)).toHaveLength(1);
-    expect(songbook).not.toContain('src="/site-analytics.js"');
+    expect(songbook).not.toContain('src="/site-analytics.js');
 });

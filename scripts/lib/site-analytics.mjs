@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CLIENT_SOURCE_PATHS } from './production-artifact.mjs';
@@ -15,11 +16,14 @@ const arcadePages = CLIENT_SOURCE_PATHS.filter(path => path !== 'play/hub.html' 
 const arcadeConnectPolicy = "connect-src 'self'";
 const contentPages = ['index.html', 'qr/index.html', ...arcadePages];
 
-function collectorTag(origin, page) {
-    return `<script defer src="/site-analytics.js" data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>`;
+function collectorTag(origin, page, version) {
+    return `<script defer src="/site-analytics.js?v=${version}" data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>`;
 }
 
 export async function addRadDadAnalytics(clientRoot, origin) {
+    const version = origin
+        ? createHash('sha256').update(await readFile(join(clientRoot, 'site-analytics.js'))).digest('hex').slice(0, 16)
+        : '';
     const songbookPath = join(clientRoot, 'songbook/index.html');
     const songbook = await readFile(songbookPath, 'utf8');
     // Preview fixtures reuse this helper with placeholder HTML. Only the real
@@ -58,7 +62,7 @@ export async function addRadDadAnalytics(clientRoot, origin) {
             }
             html = html.replace(policy, `${arcadeConnectPolicy} ${origin};`);
         }
-        const tag = collectorTag(origin, page);
+        const tag = collectorTag(origin, page, version);
         html = html.replace('</head>', `${tag}\n</head>`);
         if (html.split(tag).length !== 2) {
             throw new Error(`Expected one analytics collector in ${file}.`);
