@@ -17,7 +17,7 @@ const arcadeConnectPolicy = "connect-src 'self'";
 const contentPages = ['index.html', 'qr/index.html', ...arcadePages];
 
 function collectorTag(origin, page, version) {
-    return `<script defer src="/site-analytics.js?v=${version}" data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>`;
+    return `<script defer src="${page === '/' ? '' : '../'}site-analytics.js?v=${version}" data-rad-dad-analytics="${origin}/count" data-page="${page}"></script>`;
 }
 
 export async function addRadDadAnalytics(clientRoot, origin) {

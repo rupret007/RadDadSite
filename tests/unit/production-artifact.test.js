@@ -207,7 +207,7 @@ describe('production artifact generation', () => {
         const songbook = await readFile(join(artifactRoot, 'songbook/index.html'), 'utf8');
         expect(songbook).toContain(`data-rad-dad-analytics="${origin}/count"`);
         expect(songbook).not.toContain('raddad.goatcounter.com');
-        expect(songbook).not.toContain('src="/site-analytics.js');
+        expect(songbook).not.toMatch(/src\s*=\s*["'][^"']*site-analytics\.js/i);
         for (const file of ['tap/index.html', 'nfc/index.html', 'play/hub.html', 'play/assets/chess/credits.html']) {
             const html = await readFile(join(artifactRoot, file), 'utf8');
             expect(html, file).not.toContain(origin);
