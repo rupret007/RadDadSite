@@ -2823,8 +2823,8 @@
     .hand-meter .label{margin-left:4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10px;opacity:.7}
 
   </style>
-<link rel="stylesheet" href="assets/mobile-fit.css?v=1e9917b41ee775b0">
-<script src="assets/mobile-fit.js?v=ac737d011946da8c" defer></script>
+<link rel="stylesheet" href="assets/mobile-fit.css?v=387ee996a79641bd">
+<script src="assets/mobile-fit.js?v=0d3272b27754ebe3" defer></script>
 <link rel="stylesheet" href="assets/suite-progress.css?v=8781620f8d71a587">
 <link rel="stylesheet" href="assets/solo-play-finish.css?v=bcb714b2de176343">
 <style>
@@ -3355,14 +3355,35 @@ body.arcade[data-arcade-game="crapjack"] .table[data-phase="betting"] .status[da
     };
 
     const INITIAL_BANKROLL = 1000;
+    function suiteBankrollFromTuning(tuning) {
+      const bonus = tuning && Number.isFinite(tuning.lives) ? tuning.lives * 200 : 0;
+      return INITIAL_BANKROLL + bonus;
+    }
     function suiteDefaultBankroll() {
       try {
         const t = window.Suite && Suite.difficulty && Suite.difficulty.tuning();
-        const bonus = t && Number.isFinite(t.lives) ? t.lives * 200 : 0;
-        return INITIAL_BANKROLL + bonus;
+        return suiteBankrollFromTuning(t);
       } catch (e) {
         return INITIAL_BANKROLL;
       }
+    }
+    function unusedDifficultyBankroll(amount) {
+      return [1, 0, -1].some((lives) => amount === suiteBankrollFromTuning({ lives: lives }));
+    }
+    function applyFreshDifficultyBankroll() {
+      if (roundActive || (stats.hands || 0) !== 0) return;
+      const next = suiteDefaultBankroll();
+      if (bankroll === next || !unusedDifficultyBankroll(bankroll)) return;
+      bankroll = next;
+      if (currentBet > bankroll) currentBet = Math.min(bankroll, MIN_BET);
+      updateHud();
+    }
+    function wireSuiteDifficultySync() {
+      applyFreshDifficultyBankroll();
+      if (window.Suite && Suite.difficulty && typeof Suite.difficulty.onChange === 'function') {
+        Suite.difficulty.onChange(() => applyFreshDifficultyBankroll());
+      }
+      window.addEventListener('turdsuite:difficulty', () => applyFreshDifficultyBankroll());
     }
     const MIN_BET = 10;
     const ALLOW_ONE_SPLIT = true;
@@ -5341,7 +5362,7 @@ body.arcade[data-arcade-game="crapjack"] .table[data-phase="betting"] .status[da
         bestDecisionStreak: 0
       };
       roundHistory = [];
-      freshTable(INITIAL_BANKROLL, 'Bankroll and stats reset. Start a fresh stink streak.');
+      freshTable(suiteDefaultBankroll(), 'Bankroll and stats reset. Start a fresh stink streak.');
     }
 
     function playAgain() {
@@ -5471,6 +5492,7 @@ body.arcade[data-arcade-game="crapjack"] .table[data-phase="betting"] .status[da
       ui.newShoeBtn.addEventListener('click', newShoe);
       ui.resetStatsBtn.addEventListener('click', resetBankroll);
       ui.playAgain.addEventListener('click', playAgain);
+      wireSuiteDifficultySync();
       window.addEventListener('resize', onPlayLayoutResize, { passive: true });
 
       document.addEventListener('keydown', (e) => {
@@ -5593,6 +5615,7 @@ body.arcade[data-arcade-game="crapjack"] .table[data-phase="betting"] .status[da
         updateHud();
         setStatus(isGameOver() ? 'Game over. Play again for a fresh bankroll.' : 'Welcome to Crapjack 21. Use Quick Start to auto-bet and deal fast.');
       }
+      applyFreshDifficultyBankroll();
       const skipGuide = restoredTable || isGameOver() || (window.Suite && Suite.guide && Suite.guide.hasSeen('turdjack.html'));
       if (!skipGuide) showWelcomeGuide();
       syncKitSoundFlag();
