@@ -81,7 +81,7 @@ test('homepage activity and Hang Out shortcuts remain usable at twice the text s
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
     await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
     await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
-    const brand = page.getByRole('link', { name: 'Rad Dad home', exact: true });
+    const brand = page.getByRole('link', { name: 'Rad Dad home DFW cover band', exact: true });
     await expect(brand).toBeVisible();
     const clearance = await brand.evaluate(element => {
         const icons = document.querySelector('.header-socials').getBoundingClientRect();

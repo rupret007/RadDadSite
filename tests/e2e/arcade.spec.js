@@ -73,8 +73,8 @@ test('homework, hero video and arcade art work from the homepage', async ({ page
         ['play/chess.html', 'Royal Flush Chess', 'Play the computer or 2 players on one device.'],
     ]) {
         const link = page.locator('.arcade-pick[href="' + href + '"]');
-        await expect(link).toHaveAccessibleName(name);
-        await expect(link).toHaveAccessibleDescription(description);
+        // The visible description is part of the name so voice control can use those words.
+        await expect(link).toHaveAccessibleName(name + ' ' + description);
     }
     for (const img of await page.locator('.arcade-pick img').all()) {
         await img.scrollIntoViewIfNeeded();
