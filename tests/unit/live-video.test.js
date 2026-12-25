@@ -71,8 +71,13 @@ describe('shared inline live-video player', () => {
         for (const card of cards) {
             expect(card.target).toBe('_blank');
             if (card.hasAttribute('data-inline-video')) {
+                const label = card.querySelector('.video-card__label').textContent.trim();
                 const title = card.querySelector('figcaption strong').textContent.trim();
-                expect(card.getAttribute('aria-label')).toMatch(new RegExp(`Watch Rad Dad perform ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} here \\(opens video player\\)$`));
+                // The whole name, not just its ending: the card's visible words
+                // in source form, then the in-page purpose. Reading the name
+                // before the action changed would leave "Watch on YouTube" here.
+                expect(card.getAttribute('aria-label')).toBe(`${label} ${title} Watch here. Watch Rad Dad perform ${title} here (opens video player)`);
+                expect(card.getAttribute('aria-label')).not.toMatch(/[▶↗]/);
                 expect(card.getAttribute('aria-haspopup')).toBe('dialog');
                 expect(click(page.window, card).defaultPrevented).toBe(true);
                 expect(page.dialog.open).toBe(true);

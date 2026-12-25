@@ -181,6 +181,35 @@
         }
     }
 
+    // The name repeats what the card shows, in source form. innerText would
+    // add CSS capitals and aria-hidden decoration such as the play glyph,
+    // which a screen reader would then read out as symbols.
+    function visibleWords(root) {
+        const parts = [];
+        const collect = (node) => {
+            if (node.nodeType === global.Node.TEXT_NODE) {
+                parts.push(node.textContent);
+                return;
+            }
+            if (node.nodeType !== global.Node.ELEMENT_NODE) return;
+            if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden')) return;
+            const style = global.getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden') return;
+            for (const child of node.childNodes) collect(child);
+        };
+        collect(root);
+        return parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function showInPageAction(action, text) {
+        // The trailing glyph is decoration; hiding it keeps it out of the name.
+        action.textContent = `${text} `;
+        const glyph = document.createElement('span');
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.textContent = '▶';
+        action.append(glyph);
+    }
+
     function canOpenInlineVideo() {
         return liveVideoDialog && liveVideoFrame && liveVideoTitle
             && liveVideoContext && liveVideoLink && liveVideoStatus
@@ -197,13 +226,15 @@
             // name so assistive technology can tell the two actions apart.
             const featured = card.matches('.hero-performance');
             const action = card.querySelector('[data-inline-video-action]');
-            if (action) action.textContent = featured ? 'Play here ▶' : 'Watch here ▶';
+            if (action) showInPageAction(action, featured ? 'Play here' : 'Watch here');
             const purpose = initialVideo.lyric
                 ? 'Watch the Christmas medley here (opens video player)'
                 : featured
                 ? `Play the featured video: Rad Dad performing ${initialVideo.title} live here (opens video player)`
                 : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`;
-            const visible = (card.innerText || '').replace(/\s+/g, ' ').trim();
+            // Read the action after it changed, so the name cannot promise
+            // YouTube while the card opens the in-page player.
+            const visible = visibleWords(card);
             card.setAttribute('aria-label', visible ? `${visible}. ${purpose}` : purpose);
             card.setAttribute('aria-haspopup', 'dialog');
         }

@@ -104,6 +104,38 @@ for (const width of [320, 390, 1280]) {
     }
 }
 
+// The card's whole name is its visible words in source form, then the exact
+// in-page purpose sentence. Deriving the words from the card itself keeps the
+// check independent of the page's copy while still comparing every character.
+async function visibleWords(locator) {
+    return locator.evaluate((el) => {
+        const parts = [];
+        const walk = (node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                parts.push(node.textContent);
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden')) return;
+            const style = getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden') return;
+            for (const child of node.childNodes) walk(child);
+        };
+        walk(el);
+        return parts.join(' ').replace(/\s+/g, ' ').trim();
+    });
+}
+
+async function expectInPageName(link, actionWords, purpose) {
+    const visible = await visibleWords(link);
+    // Guard the derivation itself: the words must be the in-page action, with
+    // no decorative glyphs and no CSS capitals.
+    expect(visible, 'visible words of the card').toContain(actionWords);
+    expect(visible, 'decorative glyphs in the name').not.toMatch(/[▶↗↘→↓]/);
+    expect(visible, 'CSS capitals in the name').not.toMatch(/\b[A-Z]{2,}\b/);
+    await expect(link).toHaveAccessibleName(`${visible}. ${purpose}`);
+}
+
 for (const path of ['/', '/qr/']) {
     test(`${path} announces in-page watch cards and new tabs for every visible external link`, async ({ page }) => {
         await page.goto(path);
@@ -116,10 +148,13 @@ for (const path of ['/', '/qr/']) {
             if (STORY_OF_US_LINK.test(href)) continue;
             if (await link.getAttribute('data-inline-video') !== null) {
                 if (await link.evaluate(node => node.matches('.hero-performance'))) {
-                    await expect(link).toHaveAccessibleName(/Play the featured video: Rad Dad performing The Middle live here \(opens video player\)$/);
+                    await expectInPageName(link, 'Play here', 'Play the featured video: Rad Dad performing The Middle live here (opens video player)');
                 } else if (await link.getAttribute('data-medley') !== null) {
-                    await expect(link).toHaveAccessibleName(/Watch the Christmas medley here \(opens video player\)$/);
-                } else await expect(link).toHaveAccessibleName(/Watch Rad Dad perform .+ here \(opens video player\)$/);
+                    await expectInPageName(link, 'Watch the Christmas medley', 'Watch the Christmas medley here (opens video player)');
+                } else {
+                    const title = (await link.locator('figcaption strong').textContent()).trim();
+                    await expectInPageName(link, 'Watch here', `Watch Rad Dad perform ${title} here (opens video player)`);
+                }
                 await expect(link).not.toHaveAccessibleName(/opens in a new tab/);
                 await expect(link).toHaveAttribute('aria-haspopup', 'dialog');
                 continue;
@@ -140,9 +175,10 @@ for (const path of ['/', '/qr/']) {
         context.on('page', popup => openedPages.push(popup));
         for (const card of await cards.all()) {
             // Accessible names use source text; innerText includes CSS uppercase styling.
+            const label = (await card.locator('.video-card__label').textContent()).trim();
             const title = (await card.locator('figcaption strong').textContent()).trim();
             const videoId = new URL(await card.getAttribute('href')).searchParams.get('v');
-            await expect(card).toHaveAccessibleName(new RegExp(`Watch Rad Dad perform ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} here \\(opens video player\\)$`));
+            await expect(card).toHaveAccessibleName(`${label} ${title} Watch here. Watch Rad Dad perform ${title} here (opens video player)`);
             for (const activation of ['pointer', 'keyboard']) {
                 if (activation === 'pointer') await card.click();
                 else {
