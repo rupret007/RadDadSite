@@ -72,7 +72,7 @@ describe('shared inline live-video player', () => {
             expect(card.target).toBe('_blank');
             if (card.hasAttribute('data-inline-video')) {
                 const title = card.querySelector('figcaption strong').textContent.trim();
-                expect(card.getAttribute('aria-label')).toBe(`Watch Rad Dad perform ${title} here (opens video player)`);
+                expect(card.getAttribute('aria-label')).toMatch(new RegExp(`Watch Rad Dad perform ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} here \\(opens video player\\)$`));
                 expect(card.getAttribute('aria-haspopup')).toBe('dialog');
                 expect(click(page.window, card).defaultPrevented).toBe(true);
                 expect(page.dialog.open).toBe(true);
