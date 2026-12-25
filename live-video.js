@@ -196,14 +196,16 @@
             // The featured hero repeats a clip from the grid; give it its own
             // name so assistive technology can tell the two actions apart.
             const featured = card.matches('.hero-performance');
-            card.setAttribute('aria-label', initialVideo.lyric
+            const action = card.querySelector('[data-inline-video-action]');
+            if (action) action.textContent = featured ? 'Play here ▶' : 'Watch here ▶';
+            const purpose = initialVideo.lyric
                 ? 'Watch the Christmas medley here (opens video player)'
                 : featured
                 ? `Play the featured video: Rad Dad performing ${initialVideo.title} live here (opens video player)`
-                : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`);
+                : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`;
+            const visible = (card.innerText || '').replace(/\s+/g, ' ').trim();
+            card.setAttribute('aria-label', visible ? `${visible}. ${purpose}` : purpose);
             card.setAttribute('aria-haspopup', 'dialog');
-            const action = card.querySelector('[data-inline-video-action]');
-            if (action) action.textContent = featured ? 'Play here ▶' : 'Watch here ▶';
         }
 
         card.addEventListener('click', (event) => {
