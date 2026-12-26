@@ -1,3 +1,4 @@
+const { brandVisibleWords } = require('../helpers/brand-name');
 const { test, expect } = require('./fixtures');
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -72,7 +73,7 @@ for (const path of ['/', '/qr/']) {
             return { visible, name: el.getAttribute('aria-label') };
         });
         const norm = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-        expect(brand.visible).toBe('Rad Dad DFW cover band');
+        expect(brand.visible).toBe(brandVisibleWords);
         expect(norm(brand.name), 'logo name must contain its visible words unbroken').toContain(norm(brand.visible));
     });
 
