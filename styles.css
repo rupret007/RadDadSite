@@ -2404,6 +2404,14 @@ html[data-show-phase="complete"] .show-moment {
     color: var(--muted);
 }
 
+/* Inline links in a show card (for example the support act) must stay a
+   24 px tall tap target on a phone (WCAG 2.2 target size, minimum). */
+.show-card__body a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+}
+
 .show-card .text-link {
     margin-top: 0.45rem;
 }
