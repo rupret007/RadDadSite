@@ -42,11 +42,49 @@ test('reloading a Sprint run keeps Sprint instead of starting Classic', async ({
     await expect(page.locator('.hud')).toHaveAttribute('data-mode', 'sprint');
 });
 
-test('Ultra overflow does not claim the two-minute run finished', async ({ page }) => {
+test('Ultra overflow is reached by play and does not claim the two-minute run finished', async ({ page }) => {
     await page.goto('/play/turdtris.html?mode=ultra');
     await startFromPicker(page);
     await expect.poll(() => page.evaluate(() => runMode)).toBe('ultra');
-    await page.evaluate(() => showGameOver(false));
+    // Hard-drop every piece where it spawns until the real overflow ends the run.
+    // No row can fill there, so the stack tops out long before the clock does.
+    for (let piece = 0; piece < 80; piece += 1) {
+        if (await page.evaluate(() => gameOver)) break;
+        await page.keyboard.press('Space');
+    }
+    await expect.poll(() => page.evaluate(() => gameOver)).toBe(true);
     await expect(page.locator('#endTitle')).toHaveText('Ultra overflow');
-    await expect(page.locator('#endFlavor')).not.toHaveText('Two minutes. One bowl. Every point counts.');
+    await expect(page.locator('#endKicker')).toHaveText('Ultra · 2 minutes');
+    await expect(page.locator('#endFlavor')).toHaveText('The stack overflowed before the two minutes were up.');
+    expect(await page.evaluate(() => runStats.elapsedMs)).toBeLessThan(120000);
+});
+
+test('Ultra time-up still reports the finished two minutes', async ({ page }) => {
+    await page.goto('/play/turdtris.html?mode=ultra');
+    await startFromPicker(page);
+    // Run the challenge clock past two minutes through its own sync.
+    await page.evaluate(() => { challengeClockTime = performance.now() - 120001; syncChallengeClock(); });
+    await expect(page.locator('#endTitle')).toHaveText('Time’s up!');
+    await expect(page.locator('#endFlavor')).toHaveText('Two minutes. One bowl. Every point counts.');
+});
+
+test('a returning player can still start Classic when the modes script fails to load', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
+    await page.route('**/play/games/turdtris-modes.js', route => route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/play/turdtris.html');
+    await expect(page.locator('#welcomeGuide')).toBeVisible();
+    await expect(page.locator('#suite-load-state')).toHaveCount(0);
+    await expect(page.locator('#attractModeNote')).toBeVisible();
+    await expect(page.locator('#attractModeSetting option[value="sprint"]')).toHaveAttribute('disabled', '');
+    await expect(page.locator('#attractModeSetting option[value="ultra"]')).toHaveAttribute('disabled', '');
+    await expect(page.locator('#attractModeSetting')).toHaveValue('classic');
+    const play = page.locator('#attractPlay');
+    await expect(play).toBeEnabled();
+    await play.click();
+    await expect(page.locator('#welcomeGuide')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => hasStartedRun && !!tetromino && !onboardingOpen && !paused && runMode === 'classic')).toBe(true);
+    await expect(page.locator('.hud')).toHaveAttribute('data-mode', 'classic');
+    expect(errors).toEqual([]);
 });
