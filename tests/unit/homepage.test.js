@@ -50,6 +50,20 @@ function deferred() {
 }
 
 describe('homepage script behavior', () => {
+    it('names the daily arcade task and badge once without repeating them in the description', () => {
+        const { document, window } = loadHomepage();
+        window.eval(fs.readFileSync(path.join(repoRoot, 'play/games/suite-progress-core.js'), 'utf8'));
+        document.querySelector('[data-arcade-catalog]').dispatchEvent(new window.Event('load'));
+
+        const pick = document.querySelector('[data-arcade-pick]');
+        expect(pick.hidden).toBe(false);
+        const nameIds = pick.getAttribute('aria-labelledby').split(/\s+/);
+        const descriptionIds = (pick.getAttribute('aria-describedby') || '').split(/\s+/);
+        expect(nameIds).toEqual(['pick-label', 'pick-game', 'pick-task', 'pick-badge', 'pick-action']);
+        expect(descriptionIds.filter(id => nameIds.includes(id))).toEqual([]);
+        window.close();
+    });
+
     it('hides a failed logo and creates exactly one fallback across repeated errors', () => {
         const { document, window } = loadHomepage();
         const brand = document.querySelector('.brand');
