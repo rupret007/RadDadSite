@@ -3,7 +3,7 @@ const { tapVisible } = require('../helpers/tap-visible');
 
 // Both arcade games must reach their real end screen on a phone-sized
 // viewport and start over from there without leftover state.
-// Run with `npx playwright test tests/e2e/rush-neon-endings-play.spec.js
+// Run with `npx playwright test tests/e2e/rush-neon-endings.spec.js
 // --browser=chromium` and again with `--browser=webkit`.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
