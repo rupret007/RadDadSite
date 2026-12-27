@@ -121,3 +121,34 @@ test('a stalled modes download lets a returning player start Classic before the 
     await expect(page.locator('#suite-load-state')).toHaveCount(0);
     expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
 });
+
+test('a modes download that fails after the wait leaves the Classic run alone and error-free', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.clock.install();
+    const modes = '**/play/games/turdtris-modes.js';
+    const { promise: intercepted, resolve: hold } = Promise.withResolvers();
+    await page.route(modes, route => hold(route));
+    await page.goto('/play/turdtris.html', { waitUntil: 'commit' });
+    const route = await intercepted;
+    try {
+        await page.clock.fastForward(11000);
+        const play = page.locator('#attractPlay');
+        await expect(play).toBeEnabled();
+        await play.tap();
+        await expect(page.locator('#welcomeGuide')).toBeHidden();
+        await expect(page.locator('.hud')).toHaveAttribute('data-mode', 'classic');
+        // Observe the same pending module in the page so assertions run after
+        // the browser delivers the rejection, even on a slow CI worker.
+        await page.evaluate(() => {
+            window.modesDownloadFailed = import('./games/turdtris-modes.js').then(() => false, () => true);
+        });
+    } finally {
+        await route.abort();
+    }
+    expect(await page.evaluate(() => window.modesDownloadFailed)).toBe(true);
+    await expect(page.locator('#suite-load-state')).toHaveCount(0);
+    expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
+    expect(errors).toEqual([]);
+});
