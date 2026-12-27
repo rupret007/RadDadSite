@@ -209,6 +209,12 @@ for (const path of ['/', '/qr/']) {
         await expect(page).toHaveURL(originalUrl);
     });
 
+    // The YouTube names name the recording, which the card does not show.
+    const YOUTUBE_RECORDINGS = {
+        '4ReFoSZHL7o': 'Tomorrow’s Another Day by MxPx live at Wildflower Festival',
+        'e9mR2sgnJ00': 'Linoleum by NOFX live at Wildflower Festival'
+    };
+
     test(`${path} featured and Linoleum watch cards open their exact YouTube links in new tabs`, async ({ page, context }) => {
         // Fulfill popup navigation locally; this does not exercise YouTube.
         await context.route('https://www.youtube.com/watch?*', route => route.fulfill({
@@ -220,7 +226,12 @@ for (const path of ['/', '/qr/']) {
         for (const [index, videoId] of ['4ReFoSZHL7o', 'e9mR2sgnJ00'].entries()) {
             const card = cards.nth(index);
             const destination = `https://www.youtube.com/watch?v=${videoId}`;
-            await expect(card).toHaveAccessibleName(/on YouTube \(opens in a new tab\)$/);
+            // The whole name: the card's visible words in source form, then the
+            // exact YouTube purpose. An ending-only check would pass a name
+            // that dropped the caption a voice-control user says.
+            const label = (await card.locator('.video-card__label').textContent()).trim();
+            const title = (await card.locator('figcaption strong').textContent()).trim();
+            await expect(card).toHaveAccessibleName(`${label} ${title} Watch on YouTube. Watch Rad Dad perform ${YOUTUBE_RECORDINGS[videoId]} on YouTube (opens in a new tab)`);
             await expect(card).toHaveAttribute('href', destination);
             await expect(card).toHaveAttribute('target', '_blank');
             const popupPromise = context.waitForEvent('page');
