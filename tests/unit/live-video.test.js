@@ -58,6 +58,24 @@ function click(window, element, options = {}) {
     return event;
 }
 
+// The YouTube fallback names name the recording, which the card does not show.
+const RECORDINGS = {
+    'tomorrows-another-day': 'Tomorrow’s Another Day by MxPx live at Wildflower Festival',
+    'all-the-small-things': 'All the Small Things by blink-182',
+    she: 'She by Green Day live at Wildflower Festival',
+    'the-middle': 'The Middle by Jimmy Eat World live at Wildflower Festival',
+    linoleum: 'Linoleum by NOFX live at Wildflower Festival'
+};
+
+// The whole fallback name: the card's visible words in source form, then the
+// exact YouTube purpose. An ending-only check would pass a name that dropped
+// the caption a voice-control user says.
+function youtubeName(card) {
+    const label = card.querySelector('.video-card__label').textContent.trim();
+    const title = card.querySelector('figcaption strong').textContent.trim();
+    return `${label} ${title} Watch on YouTube. Watch Rad Dad perform ${RECORDINGS[card.id]} on YouTube (opens in a new tab)`;
+}
+
 const PAGES = [
     ['homepage', 'index.html', 'https://raddadband.com/'],
     ['QR', 'qr/index.html', 'https://raddadband.com/qr/']
@@ -83,7 +101,7 @@ describe('shared inline live-video player', () => {
                 expect(page.dialog.open).toBe(true);
                 page.dialog.close();
             } else {
-                expect(card.getAttribute('aria-label')).toMatch(/on YouTube \(opens in a new tab\)$/);
+                expect(card.getAttribute('aria-label')).toBe(youtubeName(card));
                 expect(click(page.window, card).defaultPrevented).toBe(false);
                 expect(page.dialog.open).toBe(false);
             }
@@ -119,19 +137,10 @@ describe('shared inline live-video player', () => {
                 for (const card of window.document.querySelectorAll('.video-grid [data-inline-video]')) card.href = 'https://www.youtube.com/watch?v=invalid';
             }
         });
-        const recordings = {
-            'all-the-small-things': 'All the Small Things by blink-182',
-            she: 'She by Green Day live at Wildflower Festival',
-            'the-middle': 'The Middle by Jimmy Eat World live at Wildflower Festival'
-        };
         const cards = page.document.querySelectorAll('.video-grid [data-inline-video]');
         expect(cards).toHaveLength(3);
         for (const card of cards) {
-            const label = card.querySelector('.video-card__label').textContent.trim();
-            const title = card.querySelector('figcaption strong').textContent.trim();
-            expect(card.getAttribute('aria-label')).toBe(
-                `${label} ${title} Watch on YouTube. Watch Rad Dad perform ${recordings[card.id]} on YouTube (opens in a new tab)`
-            );
+            expect(card.getAttribute('aria-label')).toBe(youtubeName(card));
             expect(card.hasAttribute('aria-haspopup')).toBe(false);
             expect(click(page.window, card).defaultPrevented).toBe(false);
         }
