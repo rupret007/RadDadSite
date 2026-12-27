@@ -109,6 +109,21 @@ describe('shared inline live-video player', () => {
         page.window.close();
     });
 
+    it('names the featured YouTube fallback with its visible headline, caption and action', () => {
+        const { document, window } = loadPage('index.html', 'https://raddadband.com/', win => {
+            win.document.querySelector('#live-video-dialog').showModal = undefined;
+        });
+        const card = document.querySelector('.hero-performance');
+        const headline = card.querySelector('.hero-performance__label').textContent;
+        const [title, context] = card.querySelectorAll('.hero-performance__caption > *');
+        expect(card.getAttribute('aria-label')).toBe(
+            `${headline} ${title.textContent} ${context.textContent} Watch on YouTube. ` +
+            'Watch Rad Dad perform The Middle by Jimmy Eat World live at Wildflower Festival on YouTube (opens in a new tab)'
+        );
+        expect(click(window, card).defaultPrevented).toBe(false);
+        window.close();
+    });
+
     it('keeps the featured video name in sync when the wide headline appears', () => {
         let layout;
         const { document, window } = loadPage('index.html', 'https://raddadband.com/', win => {
