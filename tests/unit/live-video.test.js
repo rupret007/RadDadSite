@@ -91,6 +91,24 @@ describe('shared inline live-video player', () => {
         page.window.close();
     });
 
+    it('keeps the featured video name in sync when the wide headline appears', () => {
+        let layout;
+        const { document, window } = loadPage('index.html', 'https://raddadband.com/', win => {
+            // jsdom does not apply media queries. Model the phone layout first.
+            layout = new win.EventTarget();
+            win.matchMedia = () => layout;
+            win.document.querySelector('.hero-performance__label').hidden = true;
+        });
+        const card = document.querySelector('.hero-performance');
+        const headline = card.querySelector('.hero-performance__label');
+        const phoneName = card.getAttribute('aria-label');
+        expect(phoneName).toMatch(/^The Middle .* Play here\./);
+        headline.hidden = false;
+        layout.dispatchEvent(new window.Event('change'));
+        expect(card.getAttribute('aria-label')).toBe(headline.textContent + ' ' + phoneName);
+        window.close();
+    });
+
     it.each(PAGES.flatMap(([label, html, url]) => [
         'unsupported dialog', 'missing player', 'invalid video'
     ].map(reason => ({ label, html, url, reason }))))('keeps $label external watch names with $reason', ({ html, url, reason }) => {

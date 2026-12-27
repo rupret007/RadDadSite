@@ -8,6 +8,7 @@
     const liveVideoTitle = liveVideoDialog?.querySelector('#live-video-title');
     const eyebrow = liveVideoDialog?.querySelector('.video-dialog__header span');
     const defaultEyebrow = eyebrow?.textContent;
+    let refreshMedleyName;
     const medley = document.querySelector('#christmas');
     if (medley) {
         const poster = medley.querySelector('img');
@@ -22,7 +23,12 @@
         }
         // The public link is static. The date only decorates an approved release.
         const centralYear = new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'America/Chicago' });
-        const refreshTrim = () => medley.classList.toggle('is-holiday', centralYear.format(new Date()) === '2026');
+        const refreshTrim = () => {
+            const holiday = centralYear.format(new Date()) === '2026';
+            if (medley.classList.contains('is-holiday') === holiday) return;
+            medley.classList.toggle('is-holiday', holiday);
+            refreshMedleyName?.();
+        };
         refreshTrim();
         global.addEventListener('pageshow', refreshTrim);
         document.addEventListener('visibilitychange', refreshTrim);
@@ -234,8 +240,14 @@
                 : `Watch Rad Dad perform ${initialVideo.title} here (opens video player)`;
             // Read the action after it changed, so the name cannot promise
             // YouTube while the card opens the in-page player.
-            const visible = visibleWords(card);
-            card.setAttribute('aria-label', visible ? `${visible}. ${purpose}` : purpose);
+            const refreshName = () => {
+                const visible = visibleWords(card);
+                card.setAttribute('aria-label', visible ? `${visible}. ${purpose}` : purpose);
+            };
+            refreshName();
+            // Only these two cards change their visible words after load.
+            if (initialVideo.lyric) refreshMedleyName = refreshName;
+            if (featured) global.matchMedia?.('(max-width: 760px)').addEventListener?.('change', refreshName);
             card.setAttribute('aria-haspopup', 'dialog');
         }
 

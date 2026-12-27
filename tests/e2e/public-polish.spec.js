@@ -136,6 +136,18 @@ async function expectInPageName(link, actionWords, purpose) {
     await expect(link).toHaveAccessibleName(`${visible}. ${purpose}`);
 }
 
+test('the featured watch card keeps its full name when a phone rotates', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const card = page.locator('.hero-performance');
+    const purpose = 'Play the featured video: Rad Dad performing The Middle live here (opens video player)';
+    for (const [width, height] of [[390, 844], [844, 390], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await expect(card.locator('.hero-performance__label')).toBeVisible({ visible: width === 844 });
+        await expectInPageName(card, 'Play here', purpose);
+    }
+});
+
 for (const path of ['/', '/qr/']) {
     test(`${path} announces in-page watch cards and new tabs for every visible external link`, async ({ page }) => {
         await page.goto(path);
