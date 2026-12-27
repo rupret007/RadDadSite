@@ -48,3 +48,18 @@ test('the chess credits page does not scroll sideways on a phone', async ({ page
     }));
     expect(widths.page, `page ${widths.page}px wide in a ${widths.viewport}px viewport`).toBeLessThanOrEqual(widths.viewport);
 });
+
+// Fan on a phone (390x844): the status on every show card ("Past show",
+// "Tonight", ...) must be at least 12 px so it can be read without zooming.
+test('the show card status is at least 12 px on a phone', async ({ page }) => {
+    await page.goto('/');
+    const statuses = page.locator('.show-card .show-status');
+    const count = await statuses.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+        const status = statuses.nth(i);
+        if (!(await status.isVisible())) continue;
+        const size = await status.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(size, `${(await status.innerText()).trim()} is ${size}px`).toBeGreaterThanOrEqual(12);
+    }
+});
