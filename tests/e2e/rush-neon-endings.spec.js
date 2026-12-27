@@ -76,17 +76,17 @@ test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }
             game.level = game.config.maxLevel;
             game.setupLevel();
             game.launchBall();
-            const before = game.score;
             for (let index = game.blocks.length - 1; index >= 0; index--) {
                 game.damageBlock(index, 'ball', 99999);
             }
-            return { blocks: game.blocks.length, before, bonus: 120 * game.config.maxLevel + (game.levelMistakes === 0 ? 180 : 0) };
+            // Block points are in the score now. The next frame awards the level and perfect bonuses.
+            return { blocks: game.blocks.length, afterBlocks: game.score };
         });
         expect(expected.blocks).toBe(0);
         await expect(page.locator('#endTitle')).toHaveText('Level 69 Cleared');
         await expect(page.locator('#gameOver')).toBeVisible();
         const score = await page.evaluate(() => gameInstance.score);
-        expect(score).toBeGreaterThanOrEqual(expected.before + expected.bonus);
+        expect(score).toBe(expected.afterBlocks + 69 * 120 + 180);
         expect(await page.evaluate(() => gameInstance.gameWon)).toBe(true);
         await expect(page.locator('#finalScore')).toHaveText(String(score));
         await expect(page.locator('#endSubtitle')).toHaveText('You beat the full chaos ladder. Toilet throne secured.');
