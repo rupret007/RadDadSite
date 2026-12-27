@@ -121,3 +121,27 @@ test('a stalled modes download lets a returning player start Classic before the 
     await expect(page.locator('#suite-load-state')).toHaveCount(0);
     expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
 });
+
+test('a modes download that fails after the wait leaves the Classic run alone and error-free', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const modes = '**/play/games/turdtris-modes.js';
+    await page.route(modes, async route => {
+        // Longer than the wait before Classic is offered on its own.
+        await new Promise(resolve => setTimeout(resolve, 9000));
+        await route.abort();
+    });
+    const failed = page.waitForEvent('requestfailed', request => request.url().endsWith('/turdtris-modes.js'));
+    await page.goto('/play/turdtris.html', { waitUntil: 'commit' });
+    const play = page.locator('#attractPlay');
+    await expect(play).toBeEnabled({ timeout: 15000 });
+    await play.click();
+    await expect(page.locator('#welcomeGuide')).toBeHidden();
+    await failed;
+    // Give the late rejection time to reach the page before judging it.
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#suite-load-state')).toHaveCount(0);
+    expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
+    expect(errors).toEqual([]);
+});
