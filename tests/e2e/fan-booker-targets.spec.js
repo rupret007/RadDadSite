@@ -63,3 +63,19 @@ test('the show card status is at least 12 px on a phone', async ({ page }) => {
         expect(size, `${(await status.innerText()).trim()} is ${size}px`).toBeGreaterThanOrEqual(12);
     }
 });
+
+// Fan on a phone (390x844): the links that play the band's cover ("Amazon
+// Music", ...) are the fan's way to listen and must be at least 12 px so they
+// can be read without zooming.
+test('the listen links are at least 12 px on a phone', async ({ page }) => {
+    await page.goto('/');
+    const links = page.locator('.song-desk__actions a');
+    const count = await links.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+        const link = links.nth(i);
+        if (!(await link.isVisible())) continue;
+        const size = await link.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(size, `${(await link.innerText()).trim().replace(/\s+/g, ' ')} is ${size}px`).toBeGreaterThanOrEqual(12);
+    }
+});

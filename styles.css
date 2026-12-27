@@ -1956,7 +1956,7 @@ html[data-show-phase="complete"] .show-moment {
 
 .song-desk__actions a {
     color: var(--lime);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-decoration: none;
