@@ -172,6 +172,7 @@ test.describe('on a desktop-sized screen', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('#welcomeGuide')).toBeHidden();
         await expect.poll(() => page.evaluate(() => hasStartedRun && !onboardingOpen && !paused && !gameOver)).toBe(true);
+        expect(await page.evaluate(() => runMode)).toBe('classic');
         expect(errors).toEqual([]);
     });
 });
