@@ -88,3 +88,36 @@ test('a returning player can still start Classic when the modes script fails to 
     await expect(page.locator('.hud')).toHaveAttribute('data-mode', 'classic');
     expect(errors).toEqual([]);
 });
+
+test('a stalled modes download lets a returning player start Classic before the retry dialog', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
+    await page.clock.install();
+    const modes = '**/play/games/turdtris-modes.js';
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route(modes, async route => {
+        await held;
+        await route.continue();
+    });
+    const requested = page.waitForRequest(modes);
+    let finished;
+    try {
+        await page.goto('/play/turdtris.html', { waitUntil: 'commit' });
+        await requested;
+        await page.clock.fastForward(11000);
+        await expect(page.locator('#attractPlay')).toBeEnabled();
+        await expect(page.locator('#attractModeNote')).toBeVisible();
+        await expect(page.locator('#suite-load-state')).toHaveCount(0);
+        await page.locator('#attractPlay').tap();
+        await expect(page.locator('#welcomeGuide')).toBeHidden();
+        await expect(page.locator('.hud')).toHaveAttribute('data-mode', 'classic');
+        finished = page.waitForEvent('requestfinished', r => r.url().endsWith('/turdtris-modes.js'));
+    } finally {
+        release();
+    }
+    // A late response must not reopen the picker or interrupt an active game.
+    await finished;
+    await page.clock.fastForward(2000);
+    await expect(page.locator('#suite-load-state')).toHaveCount(0);
+    expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
+});

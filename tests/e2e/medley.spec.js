@@ -106,12 +106,15 @@ test('Central New Year retires the trim only, including after a tab returns', as
     const card = page.locator('[data-medley]');
     await card.focus();
     await expect(page.locator('.medley__wire')).toBeVisible();
+    const holidayName = await card.getAttribute('aria-label');
+    expect(holidayName).toMatch(/^Holiday extra credit /);
     await expect(page.locator('.medley__bulbs')).toHaveCSS('animation-name', 'none');
     await page.clock.setFixedTime(new Date('2027-01-01T06:00:00Z'));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('.medley__wire')).toBeHidden();
     await expect(page.locator('.medley-jump')).toBeHidden();
     await expect(page.locator('.medley__regular')).toBeVisible();
+    await expect(card).toHaveAccessibleName(holidayName.replace(/^Holiday extra credit /, 'Rad Dad mascots '));
     await expect(card).toHaveAttribute('href', url);
     for (const width of [320, 390, 768, 811, 880, 1000, 1024, 1100, 1240, 1366]) {
         await page.setViewportSize({ width, height: 844 });
