@@ -102,8 +102,8 @@ test('a page left open changes picks across Chicago midnight with no navigation'
     await page.goto('/');
     const pick = page.locator(card);
     await expect(pick).toHaveAttribute('href', paths[0]);
-    // Voice control needs the full visible label. A second copy in the
-    // description makes a screen reader announce the task and badge twice.
+    // Voice control needs every visible word in the name. A second copy of
+    // the task and badge in the description makes a screen reader say them twice.
     await expect(pick).toHaveAccessibleName('Today’s solo pick Turdanoid Clear a stage in Classic Turdanoid. Badge goal · Wall breaker Play now');
     await expect(pick).toHaveAccessibleDescription('');
     await page.clock.fastForward(61000);

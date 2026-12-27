@@ -58,8 +58,9 @@ describe('homepage script behavior', () => {
         const pick = document.querySelector('[data-arcade-pick]');
         expect(pick.hidden).toBe(false);
         const nameIds = pick.getAttribute('aria-labelledby').split(/\s+/);
-        const descriptionIds = (pick.getAttribute('aria-describedby') || '').split(/\s+/);
+        const descriptionIds = (pick.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
         expect(nameIds).toEqual(['pick-label', 'pick-game', 'pick-task', 'pick-badge', 'pick-action']);
+        // A word named twice is announced twice by a screen reader.
         expect(descriptionIds.filter(id => nameIds.includes(id))).toEqual([]);
         window.close();
     });
