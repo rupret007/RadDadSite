@@ -119,8 +119,19 @@ describe('shared inline live-video player', () => {
                 for (const card of window.document.querySelectorAll('.video-grid [data-inline-video]')) card.href = 'https://www.youtube.com/watch?v=invalid';
             }
         });
-        for (const card of page.document.querySelectorAll('.video-grid [data-inline-video]')) {
-            expect(card.getAttribute('aria-label')).toMatch(/on YouTube \(opens in a new tab\)$/);
+        const recordings = {
+            'all-the-small-things': 'All the Small Things by blink-182',
+            she: 'She by Green Day live at Wildflower Festival',
+            'the-middle': 'The Middle by Jimmy Eat World live at Wildflower Festival'
+        };
+        const cards = page.document.querySelectorAll('.video-grid [data-inline-video]');
+        expect(cards).toHaveLength(3);
+        for (const card of cards) {
+            const label = card.querySelector('.video-card__label').textContent.trim();
+            const title = card.querySelector('figcaption strong').textContent.trim();
+            expect(card.getAttribute('aria-label')).toBe(
+                `${label} ${title} Watch on YouTube. Watch Rad Dad perform ${recordings[card.id]} on YouTube (opens in a new tab)`
+            );
             expect(card.hasAttribute('aria-haspopup')).toBe(false);
             expect(click(page.window, card).defaultPrevented).toBe(false);
         }
