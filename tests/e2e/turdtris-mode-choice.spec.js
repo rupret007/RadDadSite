@@ -152,3 +152,26 @@ test('a modes download that fails after the wait leaves the Classic run alone an
     expect(await page.evaluate(() => runMode === 'classic' && hasStartedRun && !paused && !onboardingOpen)).toBe(true);
     expect(errors).toEqual([]);
 });
+
+// The item's proof for point 2 asks for both halves: with the modes script
+// blocked, a returning player can play Classic (above) and can close the guide.
+test.describe('on a desktop-sized screen', () => {
+    test.use({ viewport: { width: 1280, height: 844 }, hasTouch: false, isMobile: false });
+
+    test('a returning player can close the guide and resume a Classic run when the modes script fails to load', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
+        await page.route('**/play/games/turdtris-modes.js', route => route.abort());
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto('/play/turdtris.html');
+        await page.locator('#attractPlay').click();
+        await expect.poll(() => page.evaluate(() => hasStartedRun && !!tetromino && !onboardingOpen && !paused)).toBe(true);
+        await page.getByRole('button', { name: /How To Play/ }).click();
+        await expect(page.locator('#welcomeGuide')).toBeVisible();
+        await expect(page.locator('#guideResume')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#welcomeGuide')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => hasStartedRun && !onboardingOpen && !paused && !gameOver)).toBe(true);
+        expect(errors).toEqual([]);
+    });
+});
