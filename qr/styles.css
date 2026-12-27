@@ -335,7 +335,8 @@ a.venue-entry {
         text-transform: none;
         letter-spacing: normal;
     }
-    body:is(.printing-kit, :has(#press-kit:target)) #press-kit a::after { content: "https://raddadband.com/" attr(href); display: block; font: 11pt sans-serif; }
+    body:is(.printing-kit, :has(#press-kit:target)) #press-kit a::after { content: attr(href); display: block; font: 11pt sans-serif; }
+    body:is(.printing-kit, :has(#press-kit:target)) #press-kit a[href^="#"]::after { content: "https://raddadband.com/" attr(href); }
 }
 
 /* In-person sharing. Leave the four-module margin inside the graphic. */
