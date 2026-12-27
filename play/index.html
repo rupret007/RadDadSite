@@ -1111,19 +1111,24 @@
   </div>
   <script type="module">
     import { injectSkipLink, createAnnouncer } from './assets/suite-a11y.js?v=13f9bca5dd358f56';
-    import { decorateHubStatBadges, readHubStatBadge } from './assets/suite-hub-stats.js?v=9e9c3ed3901956f9';
     import { wireHubCoverIdleMotion, wireHubAttractHeader } from './assets/suite-hub-attract.js';
 
-    function bootHubModules() {
+    // Stat badges read the Turdtris modes module. A failed download of that
+    // optional module must not take the hub's skip link and progress panel
+    // down with it, so it is loaded on its own and the hub boots without it.
+    const hubStatsReady = import('./assets/suite-hub-stats.js?v=9e9c3ed3901956f9').catch(() => null);
+
+    async function bootHubModules() {
       injectSkipLink(document, 'hub-multiplayer', 'Skip to play options');
+      const hubStats = await hubStatsReady;
       let storage = null;
       try { storage = window.localStorage; } catch { /* device storage unavailable */ }
-      decorateHubStatBadges(document, storage || { getItem: () => null });
+      hubStats?.decorateHubStatBadges(document, storage || { getItem: () => null });
       window.SuiteProgress?.mountHub({
         host: document.getElementById('suite-progress-hub'),
         recordFor: game => {
           const page = window.SuiteProgress.games.find(item => item.id === game)?.href;
-          return readHubStatBadge(key => { try { return storage?.getItem(key); } catch { return null; } }, page)?.text;
+          return hubStats?.readHubStatBadge(key => { try { return storage?.getItem(key); } catch { return null; } }, page)?.text;
         }
       });
       wireHubCoverIdleMotion(document);

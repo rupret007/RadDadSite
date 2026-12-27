@@ -176,3 +176,15 @@ test.describe('on a desktop-sized screen', () => {
         expect(errors).toEqual([]);
     });
 });
+
+// The hub's stat badges read the same modes module. A failed download of it
+// must not take the hub's own controls down with it.
+test('the arcade hub keeps its skip link and progress panel when the modes script fails to load', async ({ page }) => {
+    await page.route('**/play/games/turdtris-modes.js', route => route.abort());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/play/');
+    await expect(page.getByRole('link', { name: 'Skip to play options' })).toHaveCount(1);
+    await expect(page.locator('#suite-progress-hub')).not.toBeEmpty();
+    expect(errors).toEqual([]);
+});
