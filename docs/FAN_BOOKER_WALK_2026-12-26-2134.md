@@ -10,9 +10,9 @@ Fan (phone, simulated), path `/` -> `/songbook/` -> `/qr/` -> `/play/` -> `/play
 
 1. `/` find the next show: the three show cards are dated 2026-09-19, 2026-05-16 and 2026-04-11 and each is labeled "Past show", so there is no upcoming show to find. Reproduced. Not fixed: this is a content gap and needs real dates from the owner. The section says "Past shows 2026" and offers "Follow Rad Dad for new dates", so the fan is not left guessing.
 2. `/play/assets/chess/credits.html`: the 17 credit links were 22 px high. Reproduced. **Fixed** in that page's stylesheet: links are now at least 24 px tall. Test: `tests/e2e/fan-booker-targets.spec.js`, "chess credits links are at least 24x24 px on a phone".
-3. `/` first watch control: the featured card in `#watch` (358x333 px) opens the YouTube video in a new tab instead of the inline player. Not counted as a stop: it is a link to the video and it opens. The hero card and the other cards use the inline player.
+3. `/` first watch control: the featured card in `#watch` (358x333 px) opens the YouTube video in a new tab instead of the inline player. Not counted as a stop: it is a link to the video and it opens.
 
-Passed: the song finder opens and its 6 links resolve; no control or link on `/`, `/songbook/`, `/qr/` or `/play/` is under 24 px in either direction; no sideways scrolling; no console errors; no failed requests; every in-page link resolves.
+Passed: the hero video card opens the inline player ("The Middle") with a 46x46 px close button, and the close button closes it; the song finder opens and its 6 links resolve; no control or link on `/`, `/songbook/`, `/qr/`, `/play/`, `/nfc/` or `/tap/` is under 24 px in either direction; no sideways scrolling; no console errors; no failed requests; every in-page link resolves.
 
 Booker (desktop, simulated), path `/` -> `#contact` -> `#press-kit` -> `/play/assets/chess/credits.html`:
 
