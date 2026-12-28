@@ -71,3 +71,25 @@ Run `./node_modules/.bin/playwright test card-round-scores.spec.js` to replay al
 | TurdRummy | Normal | You: 3♣ 5♣ A♦ 5♦ 8♦ 2♥ 3♥ 8♥ 2♠ 4♠<br>Bot: 2♣ 8♣ 9♣ 10♣ J♣ Q♣ A♥ 6♠ 7♠ 8♠ |
 | Crappy Eights | Sharp | You: 4♣ 4♥<br>Emerson: K♠ Q♠<br>Logan: K♥ 4♠ 3♥<br>Casey: empty |
 | TurdRummy | Sharp | You: 3♣ 4♣ 5♣ 6♣ 7♥ 8♥ 9♥ 10♥ J♥ 4♥<br>Bot: A♣ A♦ 3♦ 5♦ 6♦ 6♥ 2♠ 3♠ 5♠ 6♠ |
+
+## Reloading a restarted round
+
+Game revision `d8d3e06dc46b494362b7b6ebcc2c7cdfba1190d1`, 390 × 844 with touch. After a draw, New Match (Eights) or Reset Match (Rummy) returned the table to round one. The guide was opened for 1.25 seconds and closed. Reload restored the same cards and selected difficulty. Play continued through settlement. A separate recount of the final hands verified each award against the visible scoreboard.
+
+| Game | Difficulty | Browser | Winner and score | Pause |
+| --- | --- | --- | --- | --- |
+| Crappy Eights | Easy | Chromium 145 | Logan, 7 + 17 + 7 = **31** | No Pause button. Guide held play. |
+| Crappy Eights | Normal | Chromium 145 | Cameron, 10 + 45 + 23 = **78** | No Pause button. Guide held play. |
+| Crappy Eights | Sharp | WebKit 26 | Emerson, 24 + 21 + 6 = **51** | No Pause button. Guide held play. |
+| TurdRummy | Easy | Chromium 145 | Bot, knock, 39 − 4 = **35** | No Pause button. Rules held play. |
+| TurdRummy | Normal | Chromium 145 | Bot, knock, 9 − 7 = **2** | No Pause button. Rules held play. |
+| TurdRummy | Sharp | WebKit 26 | Bot, knock, 36 − 7 = **29** | No Pause button. Rules held play. |
+
+| Game | Difficulty | Cards at settlement |
+| --- | --- | --- |
+| Crappy Eights | Easy | You: 7♣<br>Morgan: A♣ 6♣ 10♣<br>Sid: 7♠<br>Logan: empty |
+| Crappy Eights | Normal | You: K♦<br>Reese: Q♥ 10♠ A♥ 9♥ 6♥ 9♦<br>Milo: 6♠ 7♥ 10♦<br>Cameron: empty |
+| Crappy Eights | Sharp | You: A♠ 6♠ 10♣ 7♠<br>Taylor: 2♠ 9♥ Q♠<br>Riley: 6♦<br>Emerson: empty |
+| TurdRummy | Easy | You: 10♣ 10♦ 10♠ 2♦ 7♦ 8♦ J♦ 2♥ 3♠ 7♠<br>Bot: 3♣ 4♣ 5♣ 6♣ 7♣ 3♦ 4♦ A♥ 4♥ 4♠ |
+| TurdRummy | Normal | You: 8♣ 8♦ 8♠ 2♦ 3♦ 4♦ 2♣ 3♣ 4♥ 3♠<br>Bot: A♣ A♦ 2♥ 3♥ A♠ 2♠ 4♠ 5♠ 6♠ 7♠ |
+| TurdRummy | Sharp | You: A♣ 4♣ 7♣ 2♦ 3♦ 5♦ 6♦ 4♥ 2♠ 7♠<br>Bot: 5♣ Q♣ 4♦ Q♦ A♥ 2♥ 5♥ Q♥ 5♠ Q♠ |
