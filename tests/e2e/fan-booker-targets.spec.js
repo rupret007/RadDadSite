@@ -79,3 +79,18 @@ test('the listen links are at least 12 px on a phone', async ({ page }) => {
         expect(size, `${(await link.innerText()).trim().replace(/\s+/g, ' ')} is ${size}px`).toBeGreaterThanOrEqual(12);
     }
 });
+
+// Booker on a desktop (1366x800): the band name in the header is followed by
+// a one-line description ("DFW cover band"). It must be at least 12 px so it
+// can be read without zooming.
+test.describe('desktop header', () => {
+    test.use({ viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false });
+
+    test('the header brand line is at least 12 px', async ({ page }) => {
+        await page.goto('/');
+        const small = page.locator('.site-header .brand__text small');
+        await expect(small).toBeVisible();
+        const size = await small.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(size, `"${(await small.innerText()).trim()}" is ${size}px`).toBeGreaterThanOrEqual(12);
+    });
+});
