@@ -118,6 +118,7 @@ for (const path of ['/', '/qr/']) {
             const image = card.locator('img');
             await image.scrollIntoViewIfNeeded();
             await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+            await expect(image).toHaveAttribute('alt', 'Wildflower Arts & Music Festival poster');
             await expect(card).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/watch\?v=/);
         }
     });

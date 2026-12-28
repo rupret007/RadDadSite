@@ -11,7 +11,7 @@
                 return;
             }
             image.removeEventListener('error', recoverPreview);
-            image.alt = 'Rad Dad onstage at Wildflower Festival';
+            image.alt = 'Wildflower Arts & Music Festival poster';
             image.src = image.dataset.festivalFallback;
         };
         image.addEventListener('error', recoverPreview);

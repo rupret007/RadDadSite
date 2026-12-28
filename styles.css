@@ -2029,6 +2029,10 @@ html[data-show-phase="complete"] .show-moment {
     transition: transform 350ms ease, filter 350ms ease;
 }
 
+.video-card__image img[src$="wildflower-2026-poster-720.webp"] {
+    object-position: top;
+}
+
 .video-card:hover .video-card__image img {
     filter: saturate(1.12);
     transform: scale(1.025);
