@@ -106,3 +106,19 @@ for (const path of ['/', '/qr/']) {
         await expect.poll(() => images.nth(1).evaluate(img => img.currentSrc)).toContain('/maxresdefault.jpg');
     });
 }
+
+for (const path of ['/', '/qr/']) {
+    test(path + ' Wildflower cards keep a usable preview when the thumbnail host is unavailable', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.route('https://img.youtube.com/**', route => route.abort());
+        await page.goto(path);
+
+        for (const id of ['tomorrows-another-day', 'all-the-small-things', 'linoleum']) {
+            const card = page.locator('#' + id);
+            const image = card.locator('img');
+            await image.scrollIntoViewIfNeeded();
+            await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+            await expect(card).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/watch\?v=/);
+        }
+    });
+}

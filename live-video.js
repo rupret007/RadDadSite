@@ -2,6 +2,22 @@
     'use strict';
 
     const document = global.document;
+    for (const image of document.querySelectorAll('img[data-festival-fallback]')) {
+        const recoverPreview = () => {
+            const phoneSource = image.parentElement.querySelector('source');
+            if (phoneSource) {
+                phoneSource.remove();
+                image.src = image.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+                return;
+            }
+            image.removeEventListener('error', recoverPreview);
+            image.alt = 'Rad Dad onstage at Wildflower Festival';
+            image.src = image.dataset.festivalFallback;
+        };
+        image.addEventListener('error', recoverPreview);
+        if (image.complete && !image.naturalWidth) recoverPreview();
+    }
+
     const liveVideoDialog = document.querySelector('#live-video-dialog');
     let liveVideoFrame = liveVideoDialog?.querySelector('[data-video-frame]');
     const liveVideoFrameTemplate = liveVideoFrame?.cloneNode(false);

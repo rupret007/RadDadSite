@@ -2021,14 +2021,6 @@ html[data-show-phase="complete"] .show-moment {
     background: var(--ink);
 }
 
-.video-card__image::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(var(--ink-rgb), 0.45), transparent 58%);
-    pointer-events: none;
-}
-
 .video-card__image img {
     width: 100%;
     height: 100%;
