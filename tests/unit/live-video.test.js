@@ -109,6 +109,25 @@ describe('shared inline live-video player', () => {
         page.window.close();
     });
 
+    it('announces only the visible credit before the inline player action', () => {
+        const credit = 'Recorded at the festival.';
+        const { document, window } = loadPage('index.html', 'https://raddadband.com/', win => {
+            const card = win.document.querySelector('.video-grid [data-inline-video]');
+            for (const className of ['sr-only', 'credit']) {
+                const line = win.document.createElement('small');
+                line.className = className;
+                line.textContent = credit;
+                card.append(line);
+            }
+        });
+        const card = document.querySelector('.video-grid [data-inline-video]');
+        const title = card.querySelector('figcaption strong').textContent.trim();
+        const name = card.getAttribute('aria-label');
+        expect(name.split(credit)).toHaveLength(2);
+        expect(name.endsWith(`${credit} Watch Rad Dad perform ${title} here (opens video player)`)).toBe(true);
+        window.close();
+    });
+
     it('names the featured YouTube fallback with its visible headline, caption and action', () => {
         const { document, window } = loadPage('index.html', 'https://raddadband.com/', win => {
             win.document.querySelector('#live-video-dialog').showModal = undefined;

@@ -101,7 +101,7 @@ test.describe('without JavaScript', () => {
 
 test('the medley watch card announces its visible recording credit once', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await preview(page);
     const card = page.locator('[data-medley]');
     const credit = 'Recorded and performed by Jeff Story. Remixed for Rad Dad.';
     await expect(card.locator('.medley__slip small')).toHaveText(credit);
