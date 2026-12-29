@@ -116,7 +116,7 @@ async function visibleWords(locator) {
                 return;
             }
             if (node.nodeType !== Node.ELEMENT_NODE) return;
-            if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden')) return;
+            if (node.matches('[aria-hidden="true"], [hidden], .sr-only')) return;
             const style = getComputedStyle(node);
             if (style.display === 'none' || style.visibility === 'hidden') return;
             for (const child of node.childNodes) walk(child);
@@ -133,7 +133,8 @@ async function expectInPageName(link, actionWords, purpose) {
     expect(visible, 'visible words of the card').toContain(actionWords);
     expect(visible, 'decorative glyphs in the name').not.toMatch(/[▶↗↘→↓]/);
     expect(visible, 'CSS capitals in the name').not.toMatch(/\b[A-Z]{2,}\b/);
-    await expect(link).toHaveAccessibleName(`${visible}. ${purpose}`);
+    const sentence = /[.!?]$/.test(visible) ? visible : visible + '.';
+    await expect(link).toHaveAccessibleName(`${sentence} ${purpose}`);
 }
 
 test('the featured watch card keeps its full name when a phone rotates', async ({ page }) => {
