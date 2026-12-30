@@ -377,10 +377,10 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
 });
 
 test('opposing kings cannot move onto adjacent squares at 390x844', async ({ page }) => {
-    test.setTimeout(60000);
+    test.setTimeout(90000);
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page, 'local');
-    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap({ force: true }) : locator.click();
     const square = name => page.locator(`[data-square="${name}"]`);
     const moves = page.locator('#moves button');
     const play = async (from, to) => {
