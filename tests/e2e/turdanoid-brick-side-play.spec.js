@@ -1,48 +1,57 @@
 const { test, expect } = require('./fixtures');
 
-/**
- * A direct strike on the left face of a brick has to reverse the ball's
- * horizontal travel and leave its vertical travel exactly as it was.
- */
-test('Turdanoid side hits reverse horizontal travel only', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
-    await page.goto('/play/TurdAnoid.html');
-    await expect(page.locator('#btnStart')).toBeEnabled();
-    const strike = await page.evaluate(() => {
-        const game = window.__turdanoid;
-        const frame = 1000 / 60;
-        game.quitToMenu();
-        game.qaJumpLevel(1);
-        // An interior brick of the top row of the level 1 wall: it has a
-        // neighbour on its left, so the ball leans on two bricks at once.
-        const topRow = game.bricks.filter(brick => Math.abs(brick.y - game.bricks[0].y) < 1);
-        const brick = topRow[2];
-        const radius = game.balls[0] ? game.balls[0].r : 8;
-        const ball = {
-            x: brick.x - radius - 1,
-            y: brick.y + brick.h / 2,
-            r: radius,
-            vx: 6,
-            vy: -2,
-            speed: 6.32,
-            stuck: false,
-            trail: []
-        };
-        game.balls = [ball];
-        const before = { vx: ball.vx, vy: ball.vy };
-        game.step(frame);
-        const after = { vx: ball.vx, vy: ball.vy, x: ball.x };
-        game.step(frame);
-        const next = { vx: ball.vx, vy: ball.vy, x: ball.x };
-        return { before, after, next };
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+for (const [site, prefix] of [['band domain', ''], ['GitHub Pages', '/RadDadSite']]) {
+    test(`Turdanoid side hits reverse horizontal travel only on ${site}`, async ({ page, baseURL }) => {
+        if (prefix) {
+            await page.route(`${baseURL}${prefix}/**`, route => {
+                const source = new URL(route.request().url());
+                source.pathname = source.pathname.slice(prefix.length);
+                return route.continue({ url: source.href });
+            });
+        }
+        await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+        await page.goto(`${prefix}/play/TurdAnoid.html`);
+        await expect(page.locator('#btnStart')).toBeEnabled();
+        const strike = await page.evaluate(() => {
+            const game = window.__turdanoid;
+            const frame = 1000 / 60;
+            game.quitToMenu();
+            game.qaJumpLevel(1);
+            const topRow = game.bricks.filter(brick => Math.abs(brick.y - game.bricks[0].y) < 1);
+            const brick = topRow[2];
+            const neighbor = topRow[1];
+            // Keep the target intact so the next step is a moving frame, without hit-stop.
+            brick.hp = 2;
+            const radius = game.balls[0].r;
+            const ball = {
+                x: brick.x - radius - 1,
+                y: brick.y + brick.h / 2,
+                r: radius,
+                vx: 6,
+                vy: -2,
+                speed: Math.hypot(6, 2),
+                stuck: false,
+                trail: []
+            };
+            game.balls = [ball];
+            const snapshot = () => ({ x: ball.x, vx: ball.vx, vy: ball.vy, neighborHp: neighbor.hp });
+            const before = snapshot();
+            game.step(frame);
+            const after = snapshot();
+            game.step(frame);
+            return { before, after, next: snapshot(), contactX: brick.x - radius, targetHp: brick.hp };
+        });
+        const { before, after, next } = strike;
+        expect(after.vx).toBe(-before.vx);
+        expect(after.vx).toBeLessThan(0);
+        expect(after.vy).toBe(before.vy);
+        expect(after.x - before.x).toBeCloseTo(strike.contactX - before.x);
+        expect(next.vx).toBeLessThan(0);
+        expect(next.vy).toBe(before.vy);
+        expect(next.x - after.x).toBeCloseTo(after.vx);
+        expect(strike.targetHp).toBe(1);
+        expect(next.neighborHp).toBe(before.neighborHp);
     });
-    // Horizontal travel is reversed...
-    expect(strike.after.vx).toBe(-strike.before.vx);
-    expect(strike.after.vx).toBeLessThan(0);
-    // ...and the vertical travel is untouched.
-    expect(strike.after.vy).toBe(strike.before.vy);
-    // The reversal sticks on the next frame instead of bouncing back.
-    expect(strike.next.vx).toBeLessThan(0);
-    expect(strike.next.vy).toBe(strike.before.vy);
-});
+}
