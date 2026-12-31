@@ -376,7 +376,7 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
 });
 
-test('double check allows only the legal king escape at 390x844', async ({ page }) => {
+test('double check allows only the legal king escape at 390x844', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const save = {
         version: 1, id: 'double-check-proof-1230', mode: 'local', side: 'w', level: 'casual',
@@ -389,30 +389,59 @@ test('double check allows only the legal king escape at 390x844', async ({ page 
     await page.goto('/play/chess.html');
     await page.locator('#continue').click();
     const moves = page.locator('#moves button');
+    const square = name => page.locator(`[data-square=${name}]`);
+    const legal = page.locator('[data-square].legal');
+    const stored = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
     await expect(moves).toHaveCount(12);
-    const before = await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
-    await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /in check/);
+    const before = await stored();
+    await expect(square('e1')).toHaveAttribute('aria-label', /in check/);
     await expect(page.locator('#turn')).toContainText('CHECK');
-    const activate = locator => test.info().project.use.hasTouch ? locator.tap({ force: true }) : locator.click();
+    const activate = locator => testInfo.project.use.hasTouch ? locator.tap({ force: true }) : locator.click();
     // White is double-checked by the bishop on b4 and the knight on f3. c2-c3
     // would block the bishop but leaves the knight check, so it is illegal.
-    await activate(page.locator('[data-square=c2]'));
-    await expect(page.locator('[data-square=c2]')).toHaveClass(/selected/);
-    await expect(page.locator('[data-square=c3]')).not.toHaveClass(/legal/);
-    await activate(page.locator('[data-square=c3]'));
+    await activate(square('c2'));
+    await expect(square('c2')).toHaveClass(/selected/);
+    await expect(square('c3')).not.toHaveClass(/legal/);
+    await activate(square('c3'));
     await expect(moves).toHaveCount(12);
-    await expect(page.locator('[data-square=c2]')).toHaveAttribute('aria-label', /White pawn/);
-    await expect(page.locator('[data-square=c3]')).toHaveAttribute('aria-label', /empty/);
-    expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(before);
-    // Only the king may move; e1-f1 is the single legal escape.
-    await activate(page.locator('[data-square=e1]'));
-    await expect(page.locator('[data-square=f1]')).toHaveClass(/legal/);
-    await expect(page.locator('[data-square=f1]')).toHaveAttribute('aria-label', /legal move/);
-    await activate(page.locator('[data-square=f1]'));
+    await expect(square('c2')).toHaveAttribute('aria-label', /White pawn/);
+    await expect(square('c3')).toHaveAttribute('aria-label', /empty/);
+    expect(await stored()).toBe(before);
+    // Taking one checker does not answer the other. Each of these captures the
+    // knight on f3 and would be legal against the knight's check alone.
+    for (const from of ['g2', 'e2', 'g1']) {
+        await activate(square(from));
+        await expect(square(from)).toHaveClass(/selected/);
+        await expect(square('f3')).not.toHaveClass(/legal/);
+        await activate(square('f3'));
+        await expect(page.locator('#status')).toContainText('That move is not legal');
+        await expect(moves).toHaveCount(12);
+        await expect(square('f3')).toHaveAttribute('aria-label', /Black knight/);
+        expect(await stored()).toBe(before);
+    }
+    // No other White piece has a legal destination while both checks stand.
+    for (const from of ['a1', 'b1', 'c1', 'd1', 'e2', 'g1', 'h1', 'a4', 'b2', 'c2', 'd4', 'e3', 'f2', 'g2', 'h3']) {
+        await activate(square(from));
+        await expect(square(from)).toHaveClass(/selected/);
+        await expect(legal).toHaveCount(0);
+    }
+    // Only the king may move; e1-f1 is the single legal escape. d2 is empty but
+    // still attacked by both checkers, and d1 and e2 hold White's own pieces.
+    await activate(square('e1'));
+    await expect(legal).toHaveCount(1);
+    await expect(square('f1')).toHaveClass(/legal/);
+    await expect(square('f1')).toHaveAttribute('aria-label', /legal move/);
+    for (const to of ['d1', 'd2', 'e2']) {
+        await expect(square(to)).not.toHaveClass(/legal/);
+    }
+    await activate(square('f1'));
     await expect(moves).toHaveCount(13);
     await expect(moves.last()).toHaveText('Kf1');
-    await expect(page.locator('[data-square=f1]')).toHaveAttribute('aria-label', /White king/);
-    await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /empty/);
+    await expect(square('f1')).toHaveAttribute('aria-label', /White king/);
+    await expect(square('e1')).toHaveAttribute('aria-label', /empty/);
+    // The escape is safe: the check is over and the turn passes to Black.
+    await expect(square('f1')).not.toHaveAttribute('aria-label', /in check/);
+    await expect(page.locator('#turn')).toHaveText('Black to move');
     await expect.poll(() => page.locator('cg-board piece.king.white').evaluateAll(pieces =>
         pieces.some(piece => piece.cgKey === 'f1'))).toBe(true);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')));
