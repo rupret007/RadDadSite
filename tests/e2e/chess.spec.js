@@ -376,36 +376,38 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
 });
 
-test('a king cannot advance two ranks from e3 to e5 at 390x844', async ({ page }) => {
-    test.setTimeout(90000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await start(page, 'local');
-    const activate = locator => test.info().project.use.hasTouch ? locator.tap({ force: true }) : locator.click();
-    const square = name => page.locator(`[data-square="${name}"]`);
-    const moves = page.locator('#moves button');
-    const play = async (from, to) => {
-        await activate(square(from));
-        await activate(square(to));
-    };
-    const savedGame = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+test.describe('Phone chess', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-    // Clear the e-file and walk White's king to e3 after eight legal plies.
-    for (const [from, to] of [['e2', 'e4'], ['d7', 'd5'], ['e4', 'd5'], ['a7', 'a6'],
-        ['e1', 'e2'], ['a6', 'a5'], ['e2', 'e3'], ['a5', 'a4']]) { await play(from, to); }
-    await expect(moves).toHaveCount(8);
-    await expect(square('e3')).toHaveAttribute('aria-label', /^e3, white king/i);
-    await expect(square('e5')).toHaveAttribute('aria-label', /^e5, empty/i);
+    test('a king cannot advance two ranks from e3 to e5 at 390x844', async ({ page }) => {
+        await start(page, 'local');
+        const square = name => page.locator(`[data-square="${name}"]`);
+        const moves = page.locator('#moves button');
+        const savedGame = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
 
-    // e4 (one rank) is marked legal, but e5 (two ranks) is not.
-    const before = await savedGame();
-    await activate(square('e3'));
-    await expect(square('e4')).toHaveClass(/\blegal\b/);
-    await expect(square('e5')).not.toHaveClass(/\blegal\b/);
-    await activate(square('e5'));
-    await expect(moves).toHaveCount(8);
-    await expect(square('e3')).toHaveAttribute('aria-label', /^e3, white king/i);
-    await expect(square('e5')).toHaveAttribute('aria-label', /^e5, empty/i);
-    await expect(page.locator('#status')).toContainText(/not legal/i);
-    expect(await savedGame()).toBe(before);
-    await page.screenshot({ path: test.info().outputPath('chess-king-range-390x844.png') });
+        // Clear e4 and e5, then walk White's king to e3 in pass-and-play.
+        const setup = ['e2e4', 'd7d5', 'e4d5', 'a7a6', 'e1e2', 'a6a5', 'e2e3', 'a5a4'];
+        for (const move of setup) {
+            await square(move.slice(0, 2)).tap();
+            await square(move.slice(2)).tap();
+        }
+        await expect(moves).toHaveCount(setup.length);
+        await expect(square('e3')).toHaveAttribute('aria-label', /^e3, white king/i);
+        await expect(square('e4')).toHaveAttribute('aria-label', /^e4, empty/i);
+        await expect(square('e5')).toHaveAttribute('aria-label', /^e5, empty/i);
+        const before = await savedGame();
+        expect(JSON.parse(before)?.moves).toEqual(setup);
+
+        await square('e3').tap();
+        await expect(square('e4')).toHaveClass(/\blegal\b/);
+        await expect(square('e5')).not.toHaveClass(/\blegal\b/);
+        await square('e5').tap();
+        await expect(page.locator('#status')).toContainText(/not legal/i);
+        await expect(page.locator('#turn')).toHaveText('White to move');
+        await expect(moves).toHaveCount(setup.length);
+        await expect(square('e3')).toHaveAttribute('aria-label', /^e3, white king/i);
+        await expect(square('e5')).toHaveAttribute('aria-label', /^e5, empty/i);
+        expect(await savedGame()).toBe(before);
+        await page.screenshot({ path: test.info().outputPath('chess-king-range-390x844.png') });
+    });
 });
