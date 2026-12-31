@@ -53,7 +53,15 @@ jobs:
           fi
 
       - name: Run automated tests
-        run: npm test
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            npm run test:docs
+            npm run test:unit -- --testTimeout=30000
+            npm run test:deploy
+            npm run test:e2e
+          else
+            npm test
+          fi
 
       - name: Lint deployment shell
         run: |
