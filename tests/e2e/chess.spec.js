@@ -388,7 +388,19 @@ test('legal kingside castling moves king g1, rook f1 and hands Black the move at
     await expect(page.locator('#turn')).toHaveText('Black to move');
     await expect.poll(() => page.locator('cg-board piece').evaluateAll(pieces => pieces
         .filter(piece => ['e1', 'f1', 'g1', 'h1'].includes(piece.cgKey))
-        .map(piece => `${piece.className}:${piece.cgKey}`).sort())).toEqual(['white king:g1', 'white rook:f1']);
+        .sort((a, b) => a.cgKey.localeCompare(b.cgKey))
+        .map(piece => {
+            // Chessground updates cgKey before the artwork lands on the square.
+            if (piece.cgAnimating) return 'moving';
+            if (!piece.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return 'hidden';
+            const { x, y, width, height } = piece.getBoundingClientRect();
+            const center = document.elementFromPoint(x + width / 2, y + height / 2);
+            const role = ['king', 'rook'].find(name => piece.matches(`.white.${name}`));
+            return { role, key: piece.cgKey, square: center?.closest('[data-square]')?.dataset.square };
+        }))).toEqual([
+        { role: 'rook', key: 'f1', square: 'f1' },
+        { role: 'king', key: 'g1', square: 'g1' }
+    ]);
     await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /^e1, empty/);
     await expect(page.locator('[data-square=f1]')).toHaveAttribute('aria-label', /^f1, White rook/);
     await expect(page.locator('[data-square=g1]')).toHaveAttribute('aria-label', /^g1, White king/);
