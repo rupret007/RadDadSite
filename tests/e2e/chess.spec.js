@@ -386,8 +386,21 @@ test('a bishop interposes against a rook check at 390px and the turn advances', 
     await expect(page.locator('#moves button')).toHaveCount(18);
     await expect(page.locator('#moves button').last()).toHaveText('Re8+');
     await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
-    await move(page, 'f1', 'e2');
+    // One king is in check: a single rook check, not a double check.
+    await expect(page.locator('.square.checked')).toHaveCount(1);
+    await expect(page.locator('[data-square=e1]')).toHaveClass(/\bchecked\b/);
+    // The block is offered as the f1 bishop's only legal destination.
+    await page.locator('[data-square=f1]').click();
+    await expect(page.locator('.square.legal')).toHaveCount(1);
+    await expect(page.locator('[data-square=e2]')).toHaveClass(/\blegal\b/);
+    await page.locator('[data-square=e2]').click();
     await expect(page.locator('#moves button')).toHaveCount(19);
     await expect(page.locator('#moves button').last()).toHaveText('Be2');
     await expect(page.locator('#turn')).toHaveText('Black to move');
+    // The check is resolved, not only the turn advanced: after a quiet reply White's king is safe.
+    await move(page, 'a7', 'a6');
+    await expect(page.locator('#moves button')).toHaveCount(20);
+    await expect(page.locator('#moves button').last()).toHaveText('a6');
+    await expect(page.locator('#turn')).toHaveText('White to move');
+    await expect(page.locator('.square.checked')).toHaveCount(0);
 });
