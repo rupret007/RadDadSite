@@ -385,6 +385,8 @@ test('an intervening friendly piece blocks kingside castling while a clear path 
     // f1 is occupied by White's own bishop, so the king cannot pass through it.
     await expect(square('f1')).toHaveAttribute('aria-label', /white bishop/i);
     await square('e1').click();
+    // e2 is a legal king move here, so g1 is refused for the obstruction alone.
+    await expect(square('e2')).toHaveClass(/\blegal\b/);
     await expect(square('g1')).not.toHaveClass(/\blegal\b/);
     await square('g1').click();
     await expect(page.locator('#moves button')).toHaveCount(4);
