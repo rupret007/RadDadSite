@@ -26,6 +26,14 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
     const match = page.locator('#playerHand [data-card-id="' + id + '"]');
+    // The phone hand pages a few cards at a time, and the sort order decides
+    // which page holds the match. Browse to it the way a player does, and
+    // require it to be reachable so a hidden card fails here instead of
+    // stalling the tap until the test times out.
+    const pager = page.getByRole('navigation', { name: 'Browse your hand' });
+    await expect(pager).toBeVisible();
+    if (!(await match.isVisible())) await pager.getByRole('button', { name: 'Next cards' }).tap();
+    await expect(match).toBeVisible();
     await match.tap();
     await page.locator('#playBtn').tap();
     await expect(match).toHaveCount(0);
