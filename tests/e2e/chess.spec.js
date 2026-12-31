@@ -381,12 +381,43 @@ test('a white pawn on e4 cannot move backward to e3 at 390x844', async ({ page }
     await start(page, 'local');
     await move(page, 'e2', 'e4');
     await move(page, 'e7', 'e5');
-    await expect(page.locator('#moves button')).toHaveCount(2);
-    await expect(page.locator('#turn')).toHaveText('White to move');
+    const unchanged = async () => {
+        await expect(page.locator('#moves button')).toHaveCount(2);
+        await expect(page.locator('#turn')).toHaveText('White to move');
+        await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', 'e4, White pawn');
+        await expect(page.locator('[data-square=e3]')).toHaveAttribute('aria-label', 'e3, empty');
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')).moves)).toEqual(['e2e4', 'e7e5']);
+    };
+    await unchanged();
+
+    // Tap: select the pawn, then the square behind it.
     await move(page, 'e4', 'e3');
-    await expect(page.locator('#moves button')).toHaveCount(2);
-    await expect(page.locator('#turn')).toHaveText('White to move');
-    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', 'e4, White pawn');
-    await expect(page.locator('[data-square=e3]')).toHaveAttribute('aria-label', 'e3, empty');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')).moves)).toEqual(['e2e4', 'e7e5']);
+    await expect(page.locator('#status')).toHaveText(/^That move is not legal\./);
+    await unchanged();
+    await page.keyboard.press('Escape');
+
+    // Keyboard: select the pawn, step down to e3 and activate it.
+    await page.locator('[data-square=e4]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[data-square=e3]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#status')).toHaveText(/^That move is not legal\./);
+    await unchanged();
+    await page.keyboard.press('Escape');
+
+    // Drag: drop the pawn on the square behind it.
+    const from = await page.locator('[data-square=e4]').boundingBox(), to = await page.locator('[data-square=e3]').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-pressed', 'false');
+    await unchanged();
+
+    // The refused attempts left a position that still plays: the e4 pawn is
+    // blocked by the black pawn straight ahead, so play another pawn instead.
+    await move(page, 'a2', 'a3');
+    await expect(page.locator('#moves button')).toHaveCount(3);
+    await expect(page.locator('#turn')).toHaveText('Black to move');
 });
