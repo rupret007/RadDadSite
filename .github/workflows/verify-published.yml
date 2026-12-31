@@ -20,7 +20,7 @@ concurrency:
 jobs:
   verify:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci"]') || 'ubuntu-24.04' }}
     timeout-minutes: 24
     steps:
       - name: Check out the exact workflow commit

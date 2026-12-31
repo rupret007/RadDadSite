@@ -21,7 +21,7 @@ permissions:
 jobs:
   test:
     name: test
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci"]') || 'ubuntu-24.04' }}
 
     steps:
       - name: Check out exact workflow commit
@@ -97,7 +97,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (github.event_name == 'push' && vars.PROD_AUTO_DEPLOY_ENABLED == 'true')
       )
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci"]') || 'ubuntu-24.04' }}
     environment:
       name: production
       url: ${{ vars.PROD_SITE_URL }}
