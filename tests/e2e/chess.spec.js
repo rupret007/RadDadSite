@@ -419,12 +419,24 @@ test('rooks cannot cross occupied squares horizontally or vertically at 390x844'
     });
     await clear();
     // Horizontal (past b4) and vertical (past a5) drags through occupied squares are refused.
+    // Each refusal is read back from the status line, so a drag that never reached
+    // the board cannot pass as a refused move. The board only offers the squares the
+    // rules allow, so it cancels a drop anywhere else.
     await drag('a4', 'c4');
+    await expect(page.locator('#status')).toHaveText(/^Move cancelled\./);
     await drag('a4', 'a6');
-    // Taps on those same squares through the accessible square buttons are refused too.
-    await clear();
-    await move(page, 'a4', 'c4');
-    await move(page, 'a4', 'a6');
+    await expect(page.locator('#status')).toHaveText(/^Move cancelled\./);
+    // Enter on the accessible square buttons refuses those same squares too. The
+    // selection is cleared between attempts: pressing the selected rook again only
+    // deselects it, which would leave the next square unselected and unjudged.
+    for (const to of ['c4', 'a6']) {
+        await clear();
+        await page.locator('[data-square=a4]').focus();
+        await page.keyboard.press('Enter');
+        await page.locator(`[data-square=${to}]`).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+    }
     await clear();
     expect(await moves()).toBe(6);
     expect(await rooks()).toEqual(['a4', 'h1']);
