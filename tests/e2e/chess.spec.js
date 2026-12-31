@@ -397,6 +397,12 @@ test("Fool's Mate ends play with Black as winner and further taps leave the boar
         squares: [...document.querySelectorAll('#board [data-square]')].map(button => [button.dataset.square, button.className, button.getAttribute('aria-label')]),
         pieces: [...document.querySelectorAll('#board cg-board piece')].map(piece => [piece.className, piece.cgKey]).sort()
     }));
+    // Chessground tags a piece `anim`, `fading` or `dragging` while its move is
+    // in flight, and the snapshot records className. Take the baseline only
+    // once none are left, so a slow machine cannot record an in-flight
+    // animation as the resting board and then fail on a class that merely
+    // expired.
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#board cg-board piece')].some(piece => piece.matches('.anim, .fading, .dragging')))).toBe(false);
     const before = await snapshot();
     expect(before.moves).toEqual(['f3', 'e5', 'g4', 'Qh4#']);
     for (const square of ['f3', 'f4', 'g4', 'g5', 'h4', 'e1', 'e2', 'd1']) await page.locator(`[data-square=${square}]`).click();
