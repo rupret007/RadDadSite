@@ -415,6 +415,7 @@ test('opposing kings cannot move onto adjacent squares at 390x844', async ({ pag
 
     // Black cannot step to f5 or g5, which touch White's king on g4.
     await expectRejected('f6', 'f5', 7, 'Black');
+    await expectRejected('f6', 'g5', 7, 'Black');
     await expectLegal('f6', 'e5', 8, 'Black');
 
     // White cannot step to f4, which touches Black's king on e5, but f3 is legal.
