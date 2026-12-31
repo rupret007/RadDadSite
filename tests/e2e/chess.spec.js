@@ -391,3 +391,23 @@ test('a pawn that has already moved cannot advance two squares at 375px', async 
     await expect(page.locator('#moves button')).toHaveCount(3);
     await expect.poll(() => page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).toBe(true);
 });
+
+test('a black pawn that has already moved is offered no two-square advance at 375px', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await start(page, 'local');
+    // The unmoved e7 pawn may still advance two squares; the moved e5 pawn may not.
+    await move(page, 'a2', 'a3');
+    await move(page, 'e7', 'e5');
+    await move(page, 'h2', 'h3');
+    await expect(page.locator('#moves button')).toHaveCount(3);
+    await page.locator('[data-square=e5]').click();
+    await expect(page.locator('[data-square=e5]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', /legal move/);
+    await expect(page.locator('[data-square=e3]')).not.toHaveAttribute('aria-label', /legal move/);
+    await page.locator('[data-square=e3]').click();
+    await expect(page.locator('#moves button')).toHaveCount(3);
+    await expect(page.locator('#board piece.pawn.black').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e3'))).resolves.toBe(false);
+    await page.locator('[data-square=e4]').click();
+    await expect(page.locator('#moves button')).toHaveCount(4);
+    await expect.poll(() => page.locator('#board piece.pawn.black').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).toBe(true);
+});
