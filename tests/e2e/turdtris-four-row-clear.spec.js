@@ -26,6 +26,7 @@ test('one piece completing four rows clears all four at 390x844', async ({ page 
             for (let col = 0; col < COLS - 1; col++) playfield[row][col] = 'Z';
         }
         const before = playfield.map((row) => row.slice());
+        const beforeLines = linesCleared;
         // Spawn the game's own I piece, rotate it upright, slide it over the
         // gap, and lock it with a hard drop like a player would.
         tetromino = {
@@ -38,10 +39,16 @@ test('one piece completing four rows clears all four at 390x844', async ({ page 
             lastKick: false
         };
         tryRotate(1);
-        while (tetromino.col + 2 < COLS - 1) movePiece(1);
+        // Bounded on purpose: movePiece refuses a blocked move, so an
+        // unbounded loop would spin the page forever instead of failing.
+        for (let step = 0; step < COLS && tetromino.col + 2 < COLS - 1; step++) movePiece(1);
+        // The cells the piece occupied just before the drop.
+        const piece = tetromino.matrix.flatMap((cells, row) => cells.flatMap((cell, col) => (cell ? [[tetromino.row + row, tetromino.col + col]] : [])));
         hardDrop();
         return {
             before,
+            beforeLines,
+            piece,
             cleared: linesCleared,
             board: playfield.map((row) => row.slice())
         };
@@ -50,6 +57,11 @@ test('one piece completing four rows clears all four at 390x844', async ({ page 
     // The gap really was four nearly full rows before the drop.
     const gapRows = result.before.filter((row) => row.slice(0, COLS - 1).every(Boolean) && !row[COLS - 1]);
     expect(gapRows).toHaveLength(4);
-    expect(result.cleared).toBe(4);
+
+    // One upright I piece sat in the gap column, one cell in each of the four rows.
+    expect(result.piece).toEqual([ROWS - 8, ROWS - 7, ROWS - 6, ROWS - 5].map((row) => [row, COLS - 1]));
+
+    // That single lock cleared all four rows.
+    expect(result.cleared - result.beforeLines).toBe(4);
     expect(result.board).toEqual(Array.from({ length: ROWS }, () => new Array(COLS).fill(0)));
 });
