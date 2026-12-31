@@ -53,4 +53,64 @@ test.describe('Turdanoid paddle limits', () => {
 
         await touch('touchEnd', box.left + box.width + 60);
     });
+
+    test('keeps the paddle inside the playfield when a lost ball restores its width at an edge', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('turdanoid_v3_coach_v1', '1'));
+        await page.goto('/play/TurdAnoid.html');
+        await expect(page.locator('#btnStart')).toBeEnabled();
+        await page.locator('#btnStart').tap();
+        await expect.poll(() => page.evaluate(() => window.__turdanoid?.state)).toBe('playing');
+
+        // Shrink the paddle, then drag it against the left edge with a real touch.
+        await page.evaluate(() => window.__turdanoid.applyPower({ t: 'shrink' }));
+        const cdp = await page.context().newCDPSession(page);
+        const box = await page.locator('#game').evaluate(canvas => {
+            const r = canvas.getBoundingClientRect();
+            return { left: r.left, top: r.top, width: r.width, height: r.height };
+        });
+        const touchY = box.top + box.height * 0.8;
+        const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: type === 'touchEnd' ? [] : [{ x, y: touchY, id: 1 }]
+        });
+        await touch('touchStart', box.left + box.width / 2);
+        await touch('touchMove', box.left - 60);
+        await expect.poll(() => page.evaluate(() => {
+            const { x, w } = window.__turdanoid.paddle;
+            return x - w / 2;
+        })).toBeLessThanOrEqual(0.5);
+
+        // Let the only ball fall past the floor and run that one frame. Losing a
+        // ball restores the full paddle width; the frame that draws it must
+        // still have the whole paddle inside the playfield.
+        const lost = await page.evaluate(() => {
+            const game = window.__turdanoid;
+            const livesBefore = game.lives;
+            game.launch();
+            const b = game.balls[0];
+            b.y = game.H + b.r + 2;
+            b.vy = Math.abs(b.vy);
+            game.step(16);
+            const { x, w, aimX } = game.paddle;
+            return {
+                livesBefore,
+                lives: game.lives,
+                waitingLaunch: game.waitingLaunch,
+                W: game.W,
+                w,
+                left: x - w / 2,
+                right: x + w / 2,
+                aimLeft: aimX - w / 2,
+                aimRight: aimX + w / 2
+            };
+        });
+        await touch('touchEnd', box.left - 60);
+
+        expect(lost.lives).toBe(lost.livesBefore - 1);
+        expect(lost.waitingLaunch).toBe(true);
+        expect(lost.left).toBeGreaterThanOrEqual(-0.01);
+        expect(lost.aimLeft).toBeGreaterThanOrEqual(-0.01);
+        expect(lost.right).toBeLessThanOrEqual(lost.W + 0.01);
+        expect(lost.aimRight).toBeLessThanOrEqual(lost.W + 0.01);
+    });
 });
