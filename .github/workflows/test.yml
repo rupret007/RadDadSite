@@ -45,7 +45,12 @@ jobs:
         run: npm run check
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Run automated tests
         run: npm test
