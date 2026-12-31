@@ -73,3 +73,63 @@ test('Ultra timeout blocks movement and drop inputs at 390x844', async ({ page }
         await expect(page.locator('#endTitle')).toHaveText('Time’s up!');
     }
 });
+
+// A phone player at 390x844 uses the on-screen buttons and the board, not the
+// keyboard. Those touch paths must reach the same expired-clock guard.
+test('Ultra timeout blocks phone button and board gesture inputs at 390x844', async ({ page }) => {
+    await page.clock.install();
+    await openUltra(page);
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+    const cdp = await page.context().newCDPSession(page);
+    const board = page.locator('#game');
+    const button = action => page.locator(`.mobile-controls [data-action="${action}"]`);
+
+    // A real touch drag on the board. holdMs delays the release on the fake
+    // clock so a slow drag is a soft drop and a quick one is a hard drop.
+    const gesture = (dx, dy, holdMs = 0) => async () => {
+        const box = await board.boundingBox();
+        const x = Math.round(box.x + box.width / 2);
+        const y = Math.round(box.y + box.height / 2);
+        const target = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.id, [x, y]);
+        expect(target, 'the board is the touch target').toBe('game');
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+        if (holdMs) await page.clock.runFor(holdMs);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+
+    const inputs = [
+        ['Left button', () => button('left').tap()],
+        ['Right button', () => button('right').tap()],
+        ['Rotate button', () => button('rotate').tap()],
+        ['Hold button', () => button('hold').tap()],
+        ['Soft drop button', () => button('down').tap()],
+        ['Drop button', () => button('drop').tap()],
+        ['board tap to rotate', gesture(0, 0)],
+        ['board swipe left', gesture(-60, 0)],
+        ['board swipe right', gesture(60, 0)],
+        ['board drag down to soft drop', gesture(0, 60, 300)],
+        ['board flick down to hard drop', gesture(0, 60)]
+    ];
+    for (const [label, send] of inputs) {
+        // Fresh Ultra run whose two-minute clock has expired while the frame
+        // callback is delayed: keep the loop pending, cancel the scheduled
+        // callback, and advance past 120000ms without running a frame.
+        await page.evaluate(() => {
+            restartGame();
+            if (rAF) cancelAnimationFrame(rAF);
+            document.activeElement?.blur?.();
+        });
+        await page.clock.fastForward(120000);
+        const expired = await readSnapshot(page);
+        expect(expired.elapsed).toBe(0);
+        expect(expired.gameOver).toBe(false);
+
+        await send();
+        const after = await readSnapshot(page);
+        expect(boardAndScore(after), `${label} after time expired`).toEqual(boardAndScore(expired));
+        expect(after.elapsed, `${label} clock`).toBe(120000);
+        expect(after.gameOver, `${label} ends the run`).toBe(true);
+        await expect(page.locator('#endTitle')).toHaveText('Time’s up!');
+    }
+});
