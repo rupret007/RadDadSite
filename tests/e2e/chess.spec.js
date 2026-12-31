@@ -376,10 +376,11 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
 });
 
-test('a friendly capture attempt at phone size leaves the board and turn unchanged', async ({ page }) => {
+// A phone reaches the board by tapping, a pointer also drags. Run both at
+// 390x844 so neither attempt at a friendly capture is left unproven.
+async function friendlyCaptureAttempt(page, touch) {
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page, 'local');
-    const touch = test.info().project.use.hasTouch;
     const activate = locator => touch ? locator.tap() : locator.click();
     const board = () => page.locator('#board').evaluate(host => [...host.querySelectorAll('piece')]
         .filter(piece => piece.cgKey).map(piece => `${piece.className}@${piece.cgKey}`).sort());
@@ -413,4 +414,15 @@ test('a friendly capture attempt at phone size leaves the board and turn unchang
     await activate(page.locator('[data-square=e4]'));
     await expect(page.locator('#moves button')).toHaveCount(1);
     await expect(page.locator('#turn')).toHaveText('Black to move');
+}
+
+test('a friendly capture attempt at phone size leaves the board and turn unchanged', async ({ page }) => {
+    await friendlyCaptureAttempt(page, false);
+});
+
+test.describe('touch input', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('a tapped friendly capture at phone size leaves the board and turn unchanged', async ({ page }) => {
+        await friendlyCaptureAttempt(page, true);
+    });
 });
