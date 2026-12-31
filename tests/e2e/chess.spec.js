@@ -438,3 +438,74 @@ test('queens cannot cross occupied squares horizontally or diagonally at 390x844
     await expect(page.locator('#moves button').last()).toHaveText('Qxe5+');
     expect(await queens()).toEqual(['e5']);
 });
+
+// The proof above stops at the opponent's pieces. "Intervening pieces" includes the
+// queen's own, so each side's queen is also driven past one of her own pieces.
+for (const proof of [
+    {
+        side: 'white', queen: 'h5', control: ['h5', 'g4', 'Qg4'],
+        // 1. e4 e5 2. Qh5 Nc6 3. Nf3 g6 4. d3 f6 5. g4 a6 6. g5 h6: White's g5 pawn
+        // blocks f5 horizontally and White's f3 knight blocks e2 and d1 diagonally.
+        moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'g1f3', 'g7g6', 'd2d3', 'f7f6', 'g2g4', 'a7a6', 'g4g5', 'h7h6'],
+        labels: { g5: 'g5, White pawn', f5: 'f5, empty', f3: 'f3, White knight', e2: 'e2, empty', d1: 'd1, empty' },
+        attempts: [['h5', 'f5'], ['h5', 'e2']]
+    },
+    {
+        side: 'black', queen: 'd8', control: ['d8', 'e7', 'Qe7'],
+        // 7. h3: Black's c8 bishop blocks b8 horizontally and Black's f6 pawn blocks
+        // the white g5 pawn diagonally, with empty e7 between the queen and f6.
+        moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'g1f3', 'g7g6', 'd2d3', 'f7f6', 'g2g4', 'a7a6', 'g4g5', 'h7h6', 'h2h3'],
+        labels: { c8: 'c8, Black bishop', b8: 'b8, empty', f6: 'f6, Black pawn', g5: 'g5, White pawn' },
+        attempts: [['d8', 'b8'], ['d8', 'g5']]
+    }
+]) {
+    test(`the ${proof.side} queen cannot cross her own pieces horizontally or diagonally at 390x844`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.addInitScript(moves => {
+            try {
+                localStorage.setItem('arcade_chess_save_v1', JSON.stringify({
+                    version: 1, id: `queen-own-piece-proof-${moves.length}`, mode: 'local', side: 'w', level: 'casual',
+                    start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+                    moves, flipped: false, hints: 0, undos: 0, result: null, updated: 1
+                }));
+            } catch {}
+        }, proof.moves);
+        await page.goto('/play/chess.html');
+        await page.locator('#continue').click();
+        await expect(page.locator('#board')).toHaveAttribute('data-renderer', 'chessground');
+        const saved = await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+        const moves = () => page.locator('#moves button').count();
+        const queens = () => page.locator(`cg-board piece.${proof.side}.queen`).evaluateAll(pieces => pieces.map(piece => piece.cgKey));
+        const clear = () => page.locator('#board').dispatchEvent('keydown', { key: 'Escape' });
+        const drag = async (from, to) => {
+            const a = await page.locator(`[data-square=${from}]`).boundingBox();
+            const b = await page.locator(`[data-square=${to}]`).boundingBox();
+            await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+            await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+            await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+            await page.mouse.up();
+        };
+        await expect(page.locator('#moves button')).toHaveCount(proof.moves.length);
+        expect(await queens()).toEqual([proof.queen]);
+        // Selecting the queen marks neither the own pieces nor the empty squares beyond them.
+        await page.locator(`[data-square=${proof.queen}]`).click();
+        const labels = await page.locator('#board').evaluate((board, squares) => Object.fromEntries(
+            squares.map(sq => [sq, board.querySelector(`[data-square="${sq}"]`).getAttribute('aria-label')])), Object.keys(proof.labels));
+        expect(labels).toEqual(proof.labels);
+        await clear();
+        for (const [from, to] of proof.attempts) {
+            await drag(from, to); // drag past the own piece
+            await clear();
+            await move(page, from, to); // tap the same squares through the accessible square buttons
+            await clear();
+        }
+        expect(await moves()).toBe(proof.moves.length);
+        expect(await queens()).toEqual([proof.queen]);
+        expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(saved);
+        // An ordinary queen move still works from the same square.
+        await move(page, proof.control[0], proof.control[1]);
+        await expect(page.locator('#moves button')).toHaveCount(proof.moves.length + 1);
+        await expect(page.locator('#moves button').last()).toHaveText(proof.control[2]);
+        expect(await queens()).toEqual([proof.control[1]]);
+    });
+}
