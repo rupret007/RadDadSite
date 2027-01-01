@@ -55,7 +55,7 @@ jobs:
     # Forks run npm test in full on GitHub. Fail explicitly for a missing
     # or failed trusted harness so the required test cannot turn into a skip.
     if: ${{ !cancelled() }}
-    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci"]') || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci","nuc"]') || 'ubuntu-24.04' }}
 
     steps:
       - name: Require successful deployment tests on trusted runs
@@ -104,6 +104,9 @@ jobs:
 
       - name: Lint deployment shell
         run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            export PATH="$HOME/.local/bin:$PATH"
+          fi
           shellcheck --version
           npm run lint:deploy
 
@@ -152,7 +155,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (github.event_name == 'push' && vars.PROD_AUTO_DEPLOY_ENABLED == 'true')
       )
-    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci"]') || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     environment:
       name: production
       url: ${{ vars.PROD_SITE_URL }}
