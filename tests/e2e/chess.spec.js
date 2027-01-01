@@ -406,7 +406,7 @@ test('a bishop interposes against a rook check at 390px and the turn advances', 
     await expect(page.locator('#moves button')).toHaveCount(18);
     await expect(page.locator('#moves button').last()).toHaveText('Re8+');
     await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
-    // One king is in check: a single rook check, not a double check.
+    // The rook on e8 is the only attacker in this opening. The marker identifies the checked king.
     await expect(page.locator('.square.checked')).toHaveCount(1);
     await expect(page.locator('[data-square=e1]')).toHaveClass(/\bchecked\b/);
     // The block is offered as the f1 bishop's only legal destination.
@@ -417,7 +417,11 @@ test('a bishop interposes against a rook check at 390px and the turn advances', 
     await expect(page.locator('#moves button')).toHaveCount(19);
     await expect(page.locator('#moves button').last()).toHaveText('Be2');
     await expect(page.locator('#turn')).toHaveText('Black to move');
-    // The check is resolved, not only the turn advanced: after a quiet reply White's king is safe.
+    await expect(page.locator('.square.checked')).toHaveCount(0);
+    await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /White king/);
+    await expect(page.locator('[data-square=e2]')).toHaveAttribute('aria-label', /White bishop/);
+    await expect(page.locator('[data-square=e8]')).toHaveAttribute('aria-label', /Black rook/);
+    // Only the side to move gets a check marker, so verify White's safety after a quiet reply.
     await move(page, 'a7', 'a6');
     await expect(page.locator('#moves button')).toHaveCount(20);
     await expect(page.locator('#moves button').last()).toHaveText('a6');
