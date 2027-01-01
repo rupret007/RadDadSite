@@ -396,37 +396,54 @@ test('a starting pawn cannot jump over an occupied square at 390x844', async ({ 
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).resolves.toBe(false);
 });
 
-test("Fool's Mate ends play with Black as winner and further taps leave the board unchanged at 390x844", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await start(page, 'local');
-    for (const [from, to] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) await move(page, from, to);
-    await expect(page.locator('#turn')).toHaveText('Black wins!');
-    await expect(page.locator('#status')).toHaveText('Checkmate');
-    await expect(page.locator('#result')).toBeVisible();
-    await expect(page.locator('#board')).toHaveAttribute('aria-label', /Black wins\. Checkmate\. Game finished\./);
-    for (const id of ['#hint', '#undo', '#claim', '#resign']) await expect(page.locator(id)).toBeDisabled();
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')).result)).toEqual({ winner: 'b', reason: 'Checkmate' });
-    const snapshot = () => page.evaluate(() => ({
-        save: localStorage.getItem('arcade_chess_save_v1'),
-        results: localStorage.getItem('arcade_chess_results_v1'),
-        turn: document.getElementById('turn').textContent,
-        status: document.getElementById('status').textContent,
-        resultHidden: document.getElementById('result').hidden,
-        boardLabel: document.getElementById('board').getAttribute('aria-label'),
-        moves: [...document.querySelectorAll('#moves button')].map(button => button.textContent),
-        squares: [...document.querySelectorAll('#board [data-square]')].map(button => [button.dataset.square, button.className, button.getAttribute('aria-label')]),
-        pieces: [...document.querySelectorAll('#board cg-board piece')].map(piece => [piece.className, piece.cgKey]).sort()
-    }));
-    // Chessground tags a piece `anim`, `fading` or `dragging` while its move is
-    // in flight, and the snapshot records className. Take the baseline only
-    // once none are left, so a slow machine cannot record an in-flight
-    // animation as the resting board and then fail on a class that merely
-    // expired.
-    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#board cg-board piece')].some(piece => piece.matches('.anim, .fading, .dragging')))).toBe(false);
-    const before = await snapshot();
-    expect(before.moves).toEqual(['f3', 'e5', 'g4', 'Qh4#']);
-    for (const square of ['f3', 'f4', 'g4', 'g5', 'h4', 'e1', 'e2', 'd1']) await page.locator(`[data-square=${square}]`).click();
-    await page.waitForTimeout(300);
-    expect(await snapshot()).toEqual(before);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+test.describe('Mobile chess', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test("Fool's Mate ends play with Black as winner and further taps leave the board unchanged at 390x844", async ({ page }) => {
+        const tap = square => page.locator(`[data-square=${square}]`).tap();
+        await start(page, 'local');
+        for (const square of ['f2', 'f3', 'e7', 'e5', 'g2', 'g4', 'd8', 'h4']) await tap(square);
+        await expect(page.locator('#turn')).toBeVisible();
+        await expect(page.locator('#turn')).toHaveText('Black wins!');
+        await expect(page.locator('#status')).toBeVisible();
+        await expect(page.locator('#status')).toHaveText('Checkmate');
+        await expect(page.locator('#result')).toBeVisible();
+        await expect(page.locator('#board')).toHaveAttribute('aria-label', /Black wins\. Checkmate\. Game finished\./);
+        for (const id of ['#hint', '#undo', '#claim', '#resign']) await expect(page.locator(id)).toBeDisabled();
+
+        const snapshot = () => page.evaluate(() => ({
+            save: localStorage.getItem('arcade_chess_save_v1'),
+            results: localStorage.getItem('arcade_chess_results_v1'),
+            turn: document.getElementById('turn').textContent,
+            status: document.getElementById('status').textContent,
+            resultHidden: document.getElementById('result').hidden,
+            controls: [...document.querySelectorAll('#hint, #undo, #claim, #resign')].map(button => [button.id, button.disabled]),
+            boardLabel: document.getElementById('board').getAttribute('aria-label'),
+            moves: [...document.querySelectorAll('#moves button')].map(button => button.textContent),
+            squares: [...document.querySelectorAll('#board [data-square]')].map(button => [
+                button.dataset.square, button.className, button.getAttribute('aria-label'), button.getAttribute('aria-pressed')
+            ]),
+            markers: [...document.querySelectorAll('#board cg-board square')].map(square => [square.className, square.cgKey]).sort(),
+            pieces: [...document.querySelectorAll('#board cg-board piece')].map(piece => [piece.className, piece.cgKey]).sort()
+        }));
+
+        // Wait for the mating queen and the rest of the artwork to finish moving.
+        await expect(page.locator('#board cg-board piece.black.queen')).toHaveJSProperty('cgKey', 'h4');
+        await expect(page.locator('#board cg-board piece:is(.anim, .fading, .dragging)')).toHaveCount(0);
+        const before = await snapshot();
+        expect(before.squares).toHaveLength(64);
+        expect(before.pieces).toHaveLength(32);
+        expect(before.moves).toEqual(['f3', 'e5', 'g4', 'Qh4#']);
+        const save = JSON.parse(before.save);
+        expect(save.result).toEqual({ winner: 'b', reason: 'Checkmate' });
+        expect(JSON.parse(before.results)).toMatchObject({ local: 1, ids: [save.id] });
+
+        for (const square of ['f3', 'f4', 'g4', 'g5', 'h4', 'e1', 'e2', 'd1']) {
+            await tap(square);
+            // Let Chessground process the tap and paint before the next tap can clear a selection.
+            await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+            expect(await snapshot(), `After tapping ${square}`).toEqual(before);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
 });
