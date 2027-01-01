@@ -414,9 +414,12 @@ test('returning a moved rook to its corner permanently removes castling rights a
         await expect(square(to)).not.toHaveClass(/\blegal\b/);
     };
     const expectCastleRejected = async (from, to, plies, king, rook) => {
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'false');
         await activate(square(from));
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
         await expect(square(to)).not.toHaveClass(/\blegal\b/);
         await activate(square(to));
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
         await expect(moves).toHaveCount(plies);
         await expect(square(king)).toHaveAttribute('aria-label', new RegExp(`^${king}, White king`, 'i'));
         await expect(square(rook)).toHaveAttribute('aria-label', new RegExp(`^${rook}, White rook`, 'i'));
@@ -445,6 +448,8 @@ test('returning a moved rook to its corner permanently removes castling rights a
     await page.locator('#continue').click();
     await expect(moves).toHaveCount(26);
     await expectCastleRejected('e1', 'c1', 26, 'e1', 'a1');
+    // A rejected move leaves the king selected. Clear it before the next attempt.
+    await activate(square('e1'));
     await expectCastleRejected('e1', 'g1', 26, 'e1', 'h1');
     await page.screenshot({ path: test.info().outputPath('chess-rook-return-390x844.png') });
 });
