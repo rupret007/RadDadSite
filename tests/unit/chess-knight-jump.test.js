@@ -38,7 +38,12 @@ describe('knights jump intervening pieces', () => {
     });
 
     it('keeps every jump for a knight hemmed in on all eight neighbouring squares', () => {
-        const game = createGame({ mode: 'local', fen: '4k3/8/8/2p1p3/2pNp3/2p1p3/8/4K3 w - - 0 1' });
+        const game = createGame({ mode: 'local', fen: '4k3/8/8/2ppp3/2pNp3/2ppp3/8/4K3 w - - 0 1' });
+        expect(board(game.chess)).toMatchObject({
+            c5: 'bp', d5: 'bp', e5: 'bp',
+            c4: 'bp', d4: 'wn', e4: 'bp',
+            c3: 'bp', d3: 'bp', e3: 'bp'
+        });
         expect(targets(game.chess, 'd4')).toEqual(['b3', 'b5', 'c2', 'c6', 'e2', 'e6', 'f3', 'f5']);
     });
 
