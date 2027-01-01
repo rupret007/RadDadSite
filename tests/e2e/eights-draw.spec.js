@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, showHandCard } = require('./fixtures');
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
 
@@ -26,6 +26,9 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
     const match = page.locator('#playerHand [data-card-id="' + id + '"]');
+    // The hand sorts by suit and rank, so the kept card can land on the phone
+    // hand's second page. A player pages to it; it is still there to play.
+    await showHandCard(page, match);
     await match.tap();
     await page.locator('#playBtn').tap();
     await expect(match).toHaveCount(0);
