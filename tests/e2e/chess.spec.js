@@ -304,6 +304,56 @@ test('the Arcade skips chess modules until there is a saved game to check', asyn
     expect(chessRequests).toEqual([]);
 });
 
+test('pawns capture diagonally and cannot capture straight ahead at 390x844', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const square = key => page.locator(`[data-square=${key}]`);
+    const press = key => test.info().project.use.hasTouch ? square(key).tap() : square(key).click();
+    const moves = page.locator('#moves button');
+    const expectSquare = async (key, piece) => {
+        await expect(square(key)).toHaveAttribute('aria-label', new RegExp(`^${key}, ${piece}\\b`));
+        // Wait for captured artwork to fade, then check the board independently of its labels.
+        await expect.poll(() => page.locator('cg-board piece').evaluateAll((pieces, key) =>
+            pieces.filter(p => p.cgKey === key).map(p => p.cgPiece), key
+        )).toEqual(piece === 'empty' ? [] : [piece.toLowerCase()]);
+    };
+
+    // White can take on d5 from e4, then Black can recapture there from c6.
+    for (const [from, to] of [['c2', 'c4'], ['e7', 'e5'], ['c4', 'c5'], ['c7', 'c6'], ['e2', 'e4'], ['d7', 'd5']]) {
+        await press(from);
+        await press(to);
+    }
+    const history = ['c4', 'e5', 'c5', 'c6', 'e4', 'd5'];
+    await expect(moves).toHaveText(history);
+    for (const [side, enemy, from, blocked, san] of [
+        ['White', 'Black', 'e4', 'e5', 'exd5'],
+        ['Black', 'White', 'c6', 'c5', 'cxd5']
+    ]) {
+        await press(from);
+        await expect(square('d5')).toHaveAttribute('aria-label', /\blegal capture\b/);
+        await expect(square(blocked)).not.toHaveAttribute('aria-label', /legal/);
+        await expectSquare(blocked, `${enemy} pawn`);
+        await expectSquare('d5', `${enemy} pawn`);
+
+        await press(blocked);
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+        await expect(moves).toHaveText(history);
+        await expect(page.locator('#turn')).toHaveText(`${side} to move`);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expectSquare(from, `${side} pawn`);
+        await expectSquare(blocked, `${enemy} pawn`);
+        await expectSquare('d5', `${enemy} pawn`);
+
+        await press('d5');
+        history.push(san);
+        await expect(moves).toHaveText(history);
+        await expect(page.locator('#turn')).toHaveText(`${enemy} to move`);
+        await expectSquare(from, 'empty');
+        await expectSquare('d5', `${side} pawn`);
+        await expectSquare(blocked, `${enemy} pawn`);
+    }
+});
+
 test('shows captured Chess pieces in play, review and a recovered game', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await start(page, 'local');
