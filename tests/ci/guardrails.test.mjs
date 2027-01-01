@@ -65,3 +65,14 @@ test('all locked parse5 copies include the GHSA-wp8c-jm64-5g84 fix', async () =>
             path + ' needs parse5 8.1.1 or newer, got ' + version);
     }
 });
+
+test('the production deploy job cannot run for a pull request', () => {
+    const workflow = readFileSync('.github/workflows/test.yml', 'utf8');
+    const job = workflow.split(/\n  deploy-production:\n/)[1] ?? '';
+    assert.ok(job, 'expected a deploy-production job');
+    const gate = job.split(/\n    if: >-\n/)[1]?.split(/\n    [a-z-]+:/)[0] ?? '';
+    assert.match(gate, /github\.ref == 'refs\/heads\/main'/);
+    assert.match(gate, /github\.event_name == 'workflow_dispatch'/);
+    assert.match(gate, /github\.event_name == 'push'/);
+    assert.doesNotMatch(gate, /pull_request/);
+});
