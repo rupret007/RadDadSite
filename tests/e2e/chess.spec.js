@@ -503,3 +503,77 @@ test('returning a moved rook to its corner permanently removes castling rights a
     await expectCastleRejected('e1', 'g1', 26, 'e1', 'h1');
     await page.screenshot({ path: test.info().outputPath('chess-rook-return-390x844.png') });
 });
+
+async function friendlyCaptureAttempt(page, touch) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const square = name => page.locator(`[data-square=${name}]`);
+    const activate = locator => touch ? locator.tap() : locator.click();
+    const board = () => page.locator('#board').evaluate(host => [...host.querySelectorAll('piece')]
+        .filter(piece => piece.cgKey).map(piece => `${piece.className}@${piece.cgKey}`).sort());
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')));
+    await expect(page.locator('#board cg-board piece')).toHaveCount(32);
+    const initialPieces = await board();
+    const initialSave = await saved();
+    expect(initialPieces).toHaveLength(32);
+    expect(initialSave).toMatchObject({ mode: 'local', moves: [] });
+    const expectUnchanged = async () => {
+        await expect(page.locator('#moves button')).toHaveCount(0);
+        await expect(page.locator('#turn')).toHaveText('White to move');
+        expect(await board()).toEqual(initialPieces);
+        expect(await saved()).toEqual(initialSave);
+    };
+
+    // Clicking or tapping a friendly target selects it instead of capturing it.
+    await activate(square('d1'));
+    await expect(square('d1')).toHaveAttribute('aria-pressed', 'true');
+    for (const target of ['e1', 'd2']) {
+        await expect(square(target)).not.toHaveClass(/\blegal\b/);
+        await activate(square(target));
+        await expect(square(target)).toHaveAttribute('aria-pressed', 'true');
+        await expectUnchanged();
+    }
+
+    if (!touch) {
+        // Keep the pawn drop and also try a knight move blocked only by a friendly pawn.
+        for (const [source, target] of [['e2', 'd2'], ['g1', 'e2']]) {
+            const from = await square(source).boundingBox();
+            const to = await square(target).boundingBox();
+            await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+            await expect(square(source)).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('#board piece.dragging')).toHaveCount(1);
+            await page.mouse.up();
+            await expect(page.locator('#status')).toContainText('Move cancelled.');
+            await expect(page.locator('#board piece.dragging')).toHaveCount(0);
+            await expectUnchanged();
+        }
+    }
+
+    // Keyboard path: knight b1 onto its own pawn d2.
+    await square('b1').press('Enter');
+    await expect(square('b1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(square('d2')).not.toHaveClass(/\blegal\b/);
+    await square('d2').press('Enter');
+    await expect(square('d2')).toHaveAttribute('aria-pressed', 'true');
+    await expectUnchanged();
+
+    // The board still accepts a legal move afterwards.
+    await activate(square('e2'));
+    await activate(square('e4'));
+    await expect(page.locator('#moves button')).toHaveCount(1);
+    await expect(page.locator('#moves button')).toHaveText('e4');
+    await expect(page.locator('#turn')).toHaveText('Black to move');
+}
+
+test('a friendly capture attempt at phone size leaves the board and turn unchanged', async ({ page }) => {
+    await friendlyCaptureAttempt(page, false);
+});
+
+test.describe('touch input', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('a tapped friendly capture at phone size leaves the board and turn unchanged', async ({ page }) => {
+        await friendlyCaptureAttempt(page, true);
+    });
+});
