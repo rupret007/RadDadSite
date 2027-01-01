@@ -106,4 +106,15 @@ const test = base.extend({
     }, { auto: true }]
 });
 
-module.exports = { test, expect };
+// The phone hand shows one page of cards at a time, so a card can be in the
+// hand and still be off-screen. Page to it the way a player does before a tap.
+async function showHandCard(page, card) {
+    if (await card.isVisible()) return;
+    const previous = page.getByRole('button', { name: 'Previous cards' });
+    const next = page.getByRole('button', { name: 'Next cards' });
+    for (let taps = 0; taps < 8 && await previous.isEnabled(); taps++) await previous.tap();
+    for (let taps = 0; taps < 8 && !(await card.isVisible()); taps++) await next.tap();
+    await expect(card).toBeVisible();
+}
+
+module.exports = { test, expect, showHandCard };
