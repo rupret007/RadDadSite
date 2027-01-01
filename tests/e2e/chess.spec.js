@@ -391,6 +391,9 @@ test('opposing kings cannot move onto adjacent squares at 390x844', async ({ pag
     const expectRejected = async (from, to, plies, turn) => {
         const before = await savedGame();
         await activate(square(from));
+        // Without the king selected, no square is marked and the check below
+        // would pass for the wrong reason.
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
         await expect(square(to)).not.toHaveClass(/\blegal\b/);
         await activate(square(to));
         await expect(moves).toHaveCount(plies);
