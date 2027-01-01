@@ -394,6 +394,8 @@ test('a starting pawn cannot jump over an occupied square at 390x844', async ({ 
     await expect(page.locator('#moves button')).toHaveCount(6);
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e2'))).resolves.toBe(true);
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).resolves.toBe(false);
+});
+
 test('pawns capture diagonally and cannot capture straight ahead at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await start(page, 'local');
