@@ -304,6 +304,56 @@ test('the Arcade skips chess modules until there is a saved game to check', asyn
     expect(chessRequests).toEqual([]);
 });
 
+test('pawns capture diagonally and cannot capture straight ahead at 390x844', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const square = key => page.locator(`[data-square=${key}]`);
+    const press = key => test.info().project.use.hasTouch ? square(key).tap() : square(key).click();
+    const moves = page.locator('#moves button');
+    const expectSquare = async (key, piece) => {
+        await expect(square(key)).toHaveAttribute('aria-label', new RegExp(`^${key}, ${piece}\\b`));
+        // Wait for captured artwork to fade, then check the board independently of its labels.
+        await expect.poll(() => page.locator('cg-board piece').evaluateAll((pieces, key) =>
+            pieces.filter(p => p.cgKey === key).map(p => p.cgPiece), key
+        )).toEqual(piece === 'empty' ? [] : [piece.toLowerCase()]);
+    };
+
+    // White can take on d5 from e4, then Black can recapture there from c6.
+    for (const [from, to] of [['c2', 'c4'], ['e7', 'e5'], ['c4', 'c5'], ['c7', 'c6'], ['e2', 'e4'], ['d7', 'd5']]) {
+        await press(from);
+        await press(to);
+    }
+    const history = ['c4', 'e5', 'c5', 'c6', 'e4', 'd5'];
+    await expect(moves).toHaveText(history);
+    for (const [side, enemy, from, blocked, san] of [
+        ['White', 'Black', 'e4', 'e5', 'exd5'],
+        ['Black', 'White', 'c6', 'c5', 'cxd5']
+    ]) {
+        await press(from);
+        await expect(square('d5')).toHaveAttribute('aria-label', /\blegal capture\b/);
+        await expect(square(blocked)).not.toHaveAttribute('aria-label', /legal/);
+        await expectSquare(blocked, `${enemy} pawn`);
+        await expectSquare('d5', `${enemy} pawn`);
+
+        await press(blocked);
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+        await expect(moves).toHaveText(history);
+        await expect(page.locator('#turn')).toHaveText(`${side} to move`);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expectSquare(from, `${side} pawn`);
+        await expectSquare(blocked, `${enemy} pawn`);
+        await expectSquare('d5', `${enemy} pawn`);
+
+        await press('d5');
+        history.push(san);
+        await expect(moves).toHaveText(history);
+        await expect(page.locator('#turn')).toHaveText(`${enemy} to move`);
+        await expectSquare(from, 'empty');
+        await expectSquare('d5', `${side} pawn`);
+        await expectSquare(blocked, `${enemy} pawn`);
+    }
+});
+
 test('shows captured Chess pieces in play, review and a recovered game', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await start(page, 'local');
@@ -502,26 +552,4 @@ test('returning a moved rook to its corner permanently removes castling rights a
     await activate(square('e1'));
     await expectCastleRejected('e1', 'g1', 26, 'e1', 'h1');
     await page.screenshot({ path: test.info().outputPath('chess-rook-return-390x844.png') });
-});
-
-test('pawns capture diagonally and cannot capture straight ahead at 390x844', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await start(page, 'local');
-    for (const [from, to] of [['e2', 'e4'], ['e7', 'e5'], ['a2', 'a3'], ['d7', 'd5']]) await move(page, from, to);
-    await expect(page.locator('#moves button')).toHaveCount(4);
-    // Select the white e4 pawn: occupied d5 diagonally is a legal capture; occupied e5 ahead is not legal.
-    await page.locator('[data-square=e4]').click();
-    await expect(page.locator('[data-square=d5]')).toHaveAttribute('aria-label', /legal capture/);
-    await expect(page.locator('[data-square=e5]')).not.toHaveAttribute('aria-label', /legal/);
-    // Tapping the occupied square straight ahead must not capture or move.
-    await page.locator('[data-square=e5]').click();
-    await expect(page.locator('#moves button')).toHaveCount(4);
-    await expect(page.locator('#status')).toContainText('not legal');
-    await expect(page.locator('[data-square=e5]')).toHaveAttribute('aria-label', /Black pawn/);
-    // e4 is still selected; tapping the occupied diagonal square captures the pawn.
-    await page.locator('[data-square=d5]').click();
-    await expect(page.locator('#moves button')).toHaveCount(5);
-    await expect(page.locator('#moves button').last()).toHaveText('exd5');
-    await expect(page.locator('[data-square=d5]')).toHaveAttribute('aria-label', /White pawn/);
-    await expect(page.locator('[data-square=e5]')).toHaveAttribute('aria-label', /Black pawn/);
 });
