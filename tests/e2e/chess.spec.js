@@ -659,7 +659,7 @@ test.describe('touch input', () => {
     });
 });
 
-test('double check allows only the legal king escape at 390x844', async ({ page }, testInfo) => {
+async function doubleCheckEscape(page, touch) {
     await page.setViewportSize({ width: 390, height: 844 });
     const save = {
         version: 1, id: 'double-check-proof-1230', mode: 'local', side: 'w', level: 'casual',
@@ -677,30 +677,33 @@ test('double check allows only the legal king escape at 390x844', async ({ page 
     const stored = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
     await expect(moves).toHaveCount(12);
     const before = await stored();
-    await expect(square('e1')).toHaveAttribute('aria-label', /in check/);
-    await expect(page.locator('#turn')).toContainText('CHECK');
-    const activate = locator => testInfo.project.use.hasTouch ? locator.tap({ force: true }) : locator.click();
-    // White is double-checked by the bishop on b4 and the knight on f3. c2-c3
-    // would block the bishop but leaves the knight check, so it is illegal.
+    expect(JSON.parse(before).moves).toEqual(save.moves);
+    await expect(square('e1')).toHaveAttribute('aria-label', /White king, in check/);
+    await expect(square('b4')).toHaveAttribute('aria-label', /Black bishop/);
+    await expect(square('f3')).toHaveAttribute('aria-label', /Black knight/);
+    await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
+    const activate = locator => touch ? locator.tap() : locator.click();
+    const expectRejected = async to => {
+        await expect(square(to)).not.toHaveClass(/\blegal\b/);
+        await activate(square(to));
+        // Wait for the board to handle the input before checking unchanged state.
+        await expect(page.locator('#status')).toContainText('That move is not legal');
+        await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
+        await expect(moves).toHaveCount(12);
+        expect(await stored()).toBe(before);
+    };
+    // c2-c3 blocks the bishop on b4 but leaves the knight check.
     await activate(square('c2'));
     await expect(square('c2')).toHaveClass(/selected/);
-    await expect(square('c3')).not.toHaveClass(/legal/);
-    await activate(square('c3'));
-    await expect(moves).toHaveCount(12);
+    await expectRejected('c3');
     await expect(square('c2')).toHaveAttribute('aria-label', /White pawn/);
     await expect(square('c3')).toHaveAttribute('aria-label', /empty/);
-    expect(await stored()).toBe(before);
-    // Taking one checker does not answer the other. Each of these captures the
-    // knight on f3 and would be legal against the knight's check alone.
+    // Taking the knight on f3 still leaves the bishop check.
     for (const from of ['g2', 'e2', 'g1']) {
         await activate(square(from));
         await expect(square(from)).toHaveClass(/selected/);
-        await expect(square('f3')).not.toHaveClass(/legal/);
-        await activate(square('f3'));
-        await expect(page.locator('#status')).toContainText('That move is not legal');
-        await expect(moves).toHaveCount(12);
+        await expectRejected('f3');
         await expect(square('f3')).toHaveAttribute('aria-label', /Black knight/);
-        expect(await stored()).toBe(before);
     }
     // No other White piece has a legal destination while both checks stand.
     for (const from of ['a1', 'b1', 'c1', 'd1', 'e2', 'g1', 'h1', 'a4', 'b2', 'c2', 'd4', 'e3', 'f2', 'g2', 'h3']) {
@@ -709,14 +712,17 @@ test('double check allows only the legal king escape at 390x844', async ({ page 
         await expect(legal).toHaveCount(0);
     }
     // Only the king may move; e1-f1 is the single legal escape. d2 is empty but
-    // still attacked by both checkers, and d1 and e2 hold White's own pieces.
+    // still attacked by both checkers, and d1, e2 and f2 hold White's own pieces.
     await activate(square('e1'));
     await expect(legal).toHaveCount(1);
     await expect(square('f1')).toHaveClass(/legal/);
     await expect(square('f1')).toHaveAttribute('aria-label', /legal move/);
-    for (const to of ['d1', 'd2', 'e2']) {
+    for (const to of ['d1', 'e2', 'f2']) {
         await expect(square(to)).not.toHaveClass(/legal/);
     }
+    await expect(square('d2')).toHaveAttribute('aria-label', /empty/);
+    await expectRejected('d2');
+    await expect(square('e1')).toHaveAttribute('aria-label', /White king, in check/);
     await activate(square('f1'));
     await expect(moves).toHaveCount(13);
     await expect(moves.last()).toHaveText('Kf1');
@@ -727,7 +733,16 @@ test('double check allows only the legal king escape at 390x844', async ({ page 
     await expect(page.locator('#turn')).toHaveText('Black to move');
     await expect.poll(() => page.locator('cg-board piece.king.white').evaluateAll(pieces =>
         pieces.some(piece => piece.cgKey === 'f1'))).toBe(true);
-    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')));
-    expect(after.moves).toHaveLength(13);
-    expect(after.moves[12]).toBe('e1f1');
+    expect(JSON.parse(await stored()).moves).toEqual([...save.moves, 'e1f1']);
+}
+
+test('double check allows only the legal king escape at 390x844', async ({ page }) => {
+    await doubleCheckEscape(page, false);
+});
+
+test.describe('double check with touch input', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('only the safe king escape can be tapped at 390x844', async ({ page }) => {
+        await doubleCheckEscape(page, true);
+    });
 });
