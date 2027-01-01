@@ -396,14 +396,12 @@ test('a starting pawn cannot jump over an occupied square at 390x844', async ({ 
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).resolves.toBe(false);
 });
 
-test('a king cannot capture a piece defended by a rook at 375x812', async ({ page }) => {
+test('a king cannot capture a piece defended by a rook at 375x812', async ({ page, hasTouch }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    const activate = locator => hasTouch ? locator.tap() : locator.click();
     // Legal local moves reach White Kb4 vs Black Nc5: 1. e4 a5 2. Ke2 Na6
     // 3. Kd3 Nc5+ 4. Kc4 a4 5. Kb4 Ra5. White to move.
-    // The rook on a5 is the only piece defending the knight on c5, so the
-    // refused capture tests rook defence alone. The undefended rook on a5 is
-    // still offered as a legal capture, so a board that refuses every capture
-    // cannot pass this test.
+    // Only the rook on a5 defends the knight on c5. The rook itself is undefended.
     const saved = JSON.stringify({
         version: 1, id: 'king-defended-capture-test', mode: 'local', side: 'w', level: 'friendly',
         start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
@@ -412,24 +410,46 @@ test('a king cannot capture a piece defended by a rook at 375x812', async ({ pag
     });
     await page.addInitScript(value => localStorage.setItem('arcade_chess_save_v1', value), saved);
     await page.goto('/play/chess.html');
-    await page.locator('#continue').click();
+    await activate(page.locator('#continue'));
+
+    const king = page.locator('[data-square=b4]');
+    const knight = page.locator('[data-square=c5]');
+    const rook = page.locator('[data-square=a5]');
+    const moves = page.locator('#moves button');
     await expect(page.locator('#turn')).toHaveText('White to move');
-    await expect(page.locator('[data-square=b4]')).toHaveAccessibleName('b4, White king');
-    await expect(page.locator('[data-square=c5]')).toHaveAccessibleName('c5, Black knight');
-    await expect(page.locator('[data-square=a5]')).toHaveAccessibleName(/^a5, Black rook/);
-    await expect(page.locator('#moves button')).toHaveCount(10);
-    const before = await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
-    await page.locator('[data-square=b4]').click();
+    await expect(king).toHaveAccessibleName('b4, White king');
+    await expect(knight).toHaveAccessibleName('c5, Black knight');
+    await expect(rook).toHaveAccessibleName(/^a5, Black rook/);
+    await expect(moves).toHaveCount(10);
+    const positions = () => page.locator('cg-board piece').evaluateAll(pieces =>
+        pieces.map(piece => `${piece.cgKey} ${piece.cgPiece}`).sort());
+    await expect.poll(positions).toEqual(expect.arrayContaining(['b4 white king', 'c5 black knight', 'a5 black rook']));
+    const board = await positions();
+    expect(board).toHaveLength(32);
+    const history = await moves.allTextContents();
+    const savedBefore = await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+
+    await activate(king);
+    await expect(king).toHaveAttribute('aria-pressed', 'true');
     const legal = await page.locator('.square.legal').evaluateAll(nodes => nodes.map(node => node.dataset.square).sort());
     expect(legal).toEqual(['a3', 'a5', 'c3', 'c4']);
-    await expect(page.locator('[data-square=c5]')).not.toHaveClass(/\blegal\b/);
-    await expect(page.locator('[data-square=a5]')).toHaveClass(/\blegal\b/);
-    // Attempt the defended capture: the knight on c5 is defended by the rook on a5.
-    await page.locator('[data-square=c5]').click();
-    await expect(page.locator('#moves button')).toHaveCount(10);
+    await expect(knight).not.toHaveClass(/\blegal\b/);
+    await expect(rook).toHaveClass(/\blegal\b/);
+
+    // Wait for the game to process the attempt before checking unchanged state.
+    await activate(knight);
+    await expect(page.locator('#status')).toContainText('That move is not legal.');
+    await expect(moves).toHaveCount(10);
+    await expect(moves).toHaveText(history);
     await expect(page.locator('#turn')).toHaveText('White to move');
-    await expect(page.locator('[data-square=b4]')).toHaveAccessibleName('b4, White king');
-    await expect(page.locator('[data-square=c5]')).toHaveAccessibleName('c5, Black knight');
-    await expect(page.locator('[data-square=a5]')).toHaveAccessibleName(/^a5, Black rook/);
-    expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(before);
+    await expect(king).toHaveAccessibleName('b4, White king');
+    await expect(knight).toHaveAccessibleName('c5, Black knight');
+    await expect(rook).toHaveAccessibleName(/^a5, Black rook/);
+    expect(await positions()).toEqual(board);
+    expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(savedBefore);
+
+    // The same king can still capture the undefended rook.
+    await activate(rook);
+    await expect(moves.last()).toHaveText('Kxa5');
+    await expect(page.locator('#turn')).toHaveText('Black to move');
 });
