@@ -59,13 +59,20 @@ test('the production release job stays skipped on pull requests, so it has no lo
     assert.ok(job, 'expected a deploy-production job with a runs-on line');
     const condition = job[1].match(/^ {4}if: >-\r?\n([\s\S]*)$/m);
     assert.ok(condition, 'expected a folded if condition on deploy-production');
-    const clauses = condition[1].replace(/\s+/g, ' ').trim();
-    // A pull request is neither a push to main nor a manual dispatch, so every
-    // clause below is false and the job is skipped by design.
-    assert.match(clauses, /github\.ref == 'refs\/heads\/main'/);
-    assert.match(clauses, /github\.event_name == 'workflow_dispatch' \|\|/);
-    assert.match(clauses, /\(github\.event_name == 'push' && vars\.PROD_AUTO_DEPLOY_ENABLED == 'true'\)/);
-    assert.doesNotMatch(clauses, /pull_request/);
+    // Check the entire gate so an extra alternative such as || true cannot bypass it.
+    const normalize = text => text.replace(/\s+/g, ' ').trim();
+    assert.equal(normalize(condition[1]), normalize(`
+        github.ref == 'refs/heads/main' &&
+        vars.PROD_REMOTE_ACTIONS_ENABLED == 'true' &&
+        vars.PROD_DISCOVERY_RECORD_APPROVED == 'true' &&
+        vars.PROD_GITHUB_GATES_APPROVED == 'true' &&
+        (vars.PROD_VHOST_INTENT == 'separate-roots' ||
+         vars.PROD_VHOST_INTENT == 'shared-root-approved') &&
+        (
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && vars.PROD_AUTO_DEPLOY_ENABLED == 'true')
+        )
+    `));
 });
 
 test('all locked parse5 copies include the GHSA-wp8c-jm64-5g84 fix', async () => {
