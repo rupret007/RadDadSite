@@ -395,11 +395,17 @@ test('moving the king away and back removes both castling rights at 390x844', as
     };
     const expectCastleRejected = async (from, to, plies, king, rook) => {
         await activate(square(from));
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#status')).toContainText(`White king at ${from}.`);
         await expect(square(to)).not.toHaveClass(/\blegal\b/);
         await activate(square(to));
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
         await expect(moves).toHaveCount(plies);
         await expect(square(king)).toHaveAttribute('aria-label', new RegExp(`^${king}, White king`, 'i'));
         await expect(square(rook)).toHaveAttribute('aria-label', new RegExp(`^${rook}, White rook`, 'i'));
+        // An illegal move leaves the king selected. Reset it before the next attempt.
+        await activate(square(from));
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'false');
     };
 
     // Clear both flanks so both castles are legal for White before the king moves.
