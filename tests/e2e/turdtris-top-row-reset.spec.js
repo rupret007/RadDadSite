@@ -4,12 +4,37 @@ const { test, expect } = require('./fixtures');
 // players actually use.
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('Turdtris clears the bottom row and leaves an empty top row', async ({ page }) => {
-    await page.goto('/play/turdtris.html');
-    const play = page.locator('#attractPlay');
-    await expect(play).toBeEnabled();
-    if (await play.isVisible()) await play.click();
-    await expect.poll(() => page.evaluate(() => hasStartedRun && !!tetromino)).toBe(true);
+// Turdtris ships twice in this repository: the public arcade copy under
+// play/ and the vendored snapshot the unlisted band lab serves. Players on
+// both sites get the same promise, so the same probe runs against each copy.
+// The two copies start a run differently, so each site names its own start.
+const SITES = [
+    {
+        name: 'the public arcade',
+        path: '/play/turdtris.html',
+        async start(page) {
+            const play = page.locator('#attractPlay');
+            await expect(play).toBeEnabled();
+            if (await play.isVisible()) await play.click();
+            await expect.poll(() => page.evaluate(() => hasStartedRun && !!tetromino)).toBe(true);
+        }
+    },
+    {
+        name: 'the band lab',
+        path: '/private/garage-rehearsal-k7m2n9/turdanoid/turdtris.html',
+        async start(page) {
+            const quickStart = page.getByRole('button', { name: 'Quick Start' });
+            await expect(quickStart).toBeVisible();
+            await quickStart.click();
+            await expect.poll(() => page.evaluate(() => !onboardingOpen && !paused && !!tetromino)).toBe(true);
+        }
+    }
+];
+
+for (const site of SITES) {
+test('Turdtris clears the bottom row and leaves an empty top row on ' + site.name, async ({ page }) => {
+    await page.goto(site.path);
+    await site.start(page);
 
     // A marker cell sits in the top visible row (row 2, the first row the
     // board draws) and the bottom row is full except the piece column.
@@ -66,3 +91,4 @@ test('Turdtris clears the bottom row and leaves an empty top row', async ({ page
     }
     expect(mismatches).toEqual([]);
 });
+}
