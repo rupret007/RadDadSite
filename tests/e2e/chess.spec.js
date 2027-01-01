@@ -396,7 +396,8 @@ test('a starting pawn cannot jump over an occupied square at 390x844', async ({ 
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).resolves.toBe(false);
 });
 
-test('a king cannot retreat along an exposed rook attack at 390x844', async ({ page }) => {
+test('a king cannot retreat along an exposed rook attack at 390x844', async ({ page, hasTouch }) => {
+    const activate = locator => hasTouch ? locator.tap() : locator.click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/play/chess.html');
     await page.evaluate(() => localStorage.setItem('arcade_chess_save_v1', JSON.stringify({
@@ -406,20 +407,28 @@ test('a king cannot retreat along an exposed rook attack at 390x844', async ({ p
         flipped: false, hints: 0, undos: 0, result: null, updated: 1
     })));
     await page.reload();
-    await page.locator('#continue').click();
+    await activate(page.locator('#continue'));
     // White's king on e4 is checked by the Black rook on e8 down the open e-file.
     await expect(page.locator('#moves button')).toHaveCount(16);
     await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
     await expect(page.locator('[data-square=e4]')).toHaveAccessibleName('e4, White king, in check');
     await expect(page.locator('[data-square=e8]')).toHaveAccessibleName(/^e8, Black rook/);
     const saved = await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
-    await move(page, 'e4', 'e3');
+
+    await activate(page.locator('[data-square=e4]'));
     await expect(page.locator('[data-square=d3]')).toHaveAccessibleName('d3, empty, legal move');
     await expect(page.locator('[data-square=e3]')).toHaveAccessibleName('e3, empty');
+    await activate(page.locator('[data-square=e3]'));
+    await expect(page.locator('#status')).toContainText('not legal');
+    await expect(page.locator('[data-square=d3]')).toHaveAccessibleName('d3, empty, legal move');
     await expect(page.locator('#moves button')).toHaveCount(16);
     await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
     await expect(page.locator('[data-square=e4]')).toHaveAccessibleName('e4, White king, in check');
     await expect(page.locator('[data-square=e3]')).toHaveAccessibleName('e3, empty');
-    await expect(page.locator('#status')).toContainText('not legal');
     expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(saved);
+
+    await activate(page.locator('[data-square=d3]'));
+    await expect(page.locator('[data-square=d3]')).toHaveAccessibleName('d3, White king, last move');
+    await expect(page.locator('#moves button')).toHaveCount(17);
+    await expect(page.locator('#turn')).toHaveText('Black to move');
 });
