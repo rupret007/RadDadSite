@@ -26,6 +26,15 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
     const match = page.locator('#playerHand [data-card-id="' + id + '"]');
+    // The hand renders sorted by suit and rank, so the match can land on the
+    // pager's second page after the draw. Page to it the way a player does.
+    const pager = page.locator('.mobile-hand-pager');
+    for (let step = 0; step < 3 && !(await match.isVisible()); step++) {
+        const next = pager.locator('button[aria-label="Next cards"]');
+        const previous = pager.locator('button[aria-label="Previous cards"]');
+        await (await next.isEnabled() ? next : previous).tap();
+    }
+    await expect(match).toBeVisible();
     await match.tap();
     await page.locator('#playBtn').tap();
     await expect(match).toHaveCount(0);
