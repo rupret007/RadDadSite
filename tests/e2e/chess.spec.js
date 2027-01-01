@@ -504,38 +504,48 @@ test('returning a moved rook to its corner permanently removes castling rights a
     await page.screenshot({ path: test.info().outputPath('chess-rook-return-390x844.png') });
 });
 
-test('a pawn that has already moved cannot advance two squares at 375px', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await start(page, 'local');
-    await move(page, 'e2', 'e3');
-    await expect(page.locator('#moves button')).toHaveCount(1);
-    await move(page, 'e7', 'e6');
-    await expect(page.locator('#moves button')).toHaveCount(2);
-    await move(page, 'e3', 'e5');
-    await expect(page.locator('#moves button')).toHaveCount(2);
-    await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e5'))).resolves.toBe(false);
-    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
-    await activate(page.locator('[data-square=e4]'));
-    await expect(page.locator('#moves button')).toHaveCount(3);
-    await expect.poll(() => page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).toBe(true);
-});
+for (const { title, color, setup, from, illegal } of [
+    {
+        title: 'a pawn that has already moved cannot advance two squares at 375px',
+        color: 'White', setup: [['e2', 'e3'], ['e7', 'e6']], from: 'e3', illegal: 'e5'
+    },
+    {
+        title: 'a black pawn that has already moved is offered no two-square advance at 375px',
+        color: 'Black', setup: [['a2', 'a3'], ['e7', 'e5'], ['h2', 'h3']], from: 'e5', illegal: 'e3'
+    }
+]) {
+    test(title, async ({ page, hasTouch }) => {
+        await page.setViewportSize({ width: 375, height: 667 });
+        await start(page, 'local');
+        const square = name => page.locator(`[data-square=${name}]`);
+        const activate = name => hasTouch ? square(name).tap() : square(name).click();
+        const moves = page.locator('#moves button');
+        const pawnSquares = () => page.locator(`#board piece.pawn.${color.toLowerCase()}`).evaluateAll(
+            pieces => pieces.map(piece => piece.cgKey).filter(key => ['e3', 'e4', 'e5'].includes(key))
+        );
 
-test('a black pawn that has already moved is offered no two-square advance at 375px', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await start(page, 'local');
-    // The unmoved e7 pawn may still advance two squares; the moved e5 pawn may not.
-    await move(page, 'a2', 'a3');
-    await move(page, 'e7', 'e5');
-    await move(page, 'h2', 'h3');
-    await expect(page.locator('#moves button')).toHaveCount(3);
-    await page.locator('[data-square=e5]').click();
-    await expect(page.locator('[data-square=e5]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', /legal move/);
-    await expect(page.locator('[data-square=e3]')).not.toHaveAttribute('aria-label', /legal move/);
-    await page.locator('[data-square=e3]').click();
-    await expect(page.locator('#moves button')).toHaveCount(3);
-    await expect(page.locator('#board piece.pawn.black').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e3'))).resolves.toBe(false);
-    await page.locator('[data-square=e4]').click();
-    await expect(page.locator('#moves button')).toHaveCount(4);
-    await expect.poll(() => page.locator('#board piece.pawn.black').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).toBe(true);
-});
+        for (const [index, [source, destination]] of setup.entries()) {
+            await activate(source);
+            await activate(destination);
+            await expect(moves).toHaveCount(index + 1);
+        }
+        await activate(from);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expect(square('e4')).toHaveAccessibleName('e4, empty, legal move');
+        await expect(square(illegal)).toHaveAccessibleName(`${illegal}, empty`);
+        await expect(square(illegal)).not.toHaveClass(/\blegal\b/);
+
+        await activate(illegal);
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+        await expect(moves).toHaveCount(setup.length);
+        await expect(page.locator('#turn')).toHaveText(`${color} to move`);
+        await expect(square(from)).toHaveAccessibleName(`${from}, ${color} pawn`);
+        await expect(square(illegal)).toHaveAccessibleName(`${illegal}, empty`);
+        await expect.poll(pawnSquares).toEqual([from]);
+
+        await activate('e4');
+        await expect(moves).toHaveCount(setup.length + 1);
+        await expect(moves.last()).toHaveText('e4');
+        await expect.poll(pawnSquares).toEqual(['e4']);
+    });
+}
