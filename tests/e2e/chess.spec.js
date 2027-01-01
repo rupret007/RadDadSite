@@ -390,12 +390,16 @@ test('opposing kings cannot move onto adjacent squares at 390x844', async ({ pag
     const savedGame = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
     const expectRejected = async (from, to, plies, turn) => {
         const before = await savedGame();
+        expect(JSON.parse(before)?.moves).toHaveLength(plies);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'false');
         await activate(square(from));
         // Without the king selected, no square is marked and the check below
         // would pass for the wrong reason.
         await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
         await expect(square(to)).not.toHaveClass(/\blegal\b/);
+        await expect(page.locator('#status')).toContainText(`${turn} king at ${from}.`);
         await activate(square(to));
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
         await expect(moves).toHaveCount(plies);
         await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, ${turn} king`, 'i'));
         await expect(square(to)).toHaveAttribute('aria-label', new RegExp(`^${to}, empty`, 'i'));
@@ -411,8 +415,8 @@ test('opposing kings cannot move onto adjacent squares at 390x844', async ({ pag
         await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, empty`, 'i'));
     };
 
-    // White Kg4 and Black Kf6 face each other across f5/g5 after seven legal plies.
-    for (const [from, to] of [['e2', 'e4'], ['e7', 'e6'], ['e1', 'e2'], ['e8', 'e7'],
+    // Stop the pawn on e3 so only White's king on g4 guards f5 and g5.
+    for (const [from, to] of [['e2', 'e3'], ['e7', 'e6'], ['e1', 'e2'], ['e8', 'e7'],
         ['e2', 'f3'], ['e7', 'f6'], ['f3', 'g4']]) { await play(from, to); }
     await expect(moves).toHaveCount(7);
 
