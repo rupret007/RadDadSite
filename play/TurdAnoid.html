@@ -1725,6 +1725,14 @@ function paddleKeepsTimedSize(){
   // so this only keeps size across a direct newLevel() rebuild (QA/restart churn).
   return !!(activePowers.big || activePowers.shrink);
 }
+function restoreBasePaddleWidth(){
+  // A lost ball or a drip ends every timed power-up, so the paddle returns to
+  // its base width. The frame that draws it must still be inside the playfield.
+  paddle.w = paddle.baseW;
+  const keepInside = x => Math.max(paddle.w/2, Math.min(W - paddle.w/2, x));
+  paddle.x = keepInside(paddle.x);
+  if(paddle.aimX != null) paddle.aimX = keepInside(paddle.aimX);
+}
 function syncTimedPaddleWidth(){
   let width = paddle.baseW;
   if(activePowers.big) width *= paddle.wideScale;
@@ -3022,6 +3030,7 @@ function step(dt){
         if(!endgameCueShown){ endgameCueShown = true; floatText('SNIFFING OUT THE LAST ONES', W/2, H*0.55, '#8effb4'); }
       }
     }
+    const fromX = b.x, fromY = b.y;
     b.x += b.vx*ts; b.y += b.vy*ts;
     if(b.fire>0) b.fire -= ts;
     if(b.squash > 0) b.squash = Math.max(0, b.squash - 0.12*ts);
@@ -3076,18 +3085,11 @@ function step(dt){
       const br = bricks[i];
       const contact = TPHYSICS.brickContact(b, br);
       if(contact){
-        const {dx,dy,px,py} = contact;
+        const pierces = b.ghost>0 || (b.fire>0 && !steel(br));
+        if(!pierces && !TPHYSICS.bounceOffBrick(b, br, fromX, fromY)) continue;
+        const {px,py} = contact;
         let scoreEvent = true;
         if(steel(br)){
-          if(b.ghost>0){
-            // Ghost slides past steel without melting it.
-          } else if(b.fire>0){
-            if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-            else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
-          } else {
-            if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-            else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
-          }
           if(scoreEvent){
             if(br.metal) sfx.metal();
             else sfx.brick();
@@ -3110,8 +3112,6 @@ function step(dt){
         } else if(b.fire>0){
           br.hp -= 2;
         } else {
-          if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-          else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
           br.hp -= 1;
           b.squash = Math.min(1, (b.squash||0) + 0.6);
           b.squashAng = px < py ? 0 : Math.PI/2;
@@ -3177,7 +3177,7 @@ function step(dt){
     shake = Math.max(shake, 12);
     lifeGrace = LIFE_GRACE_FRAMES;
     if(lives <= 0){ gameOver(false); return; }
-    paddle.w = paddle.baseW;
+    restoreBasePaddleWidth();
     activePowers = {}; updatePowers();
     powerups = []; lasers = []; paddleShots = [];
     balls = [ newBall(true) ];
@@ -3334,7 +3334,7 @@ function step(dt){
     lifeGrace = LIFE_GRACE_FRAMES;
     if(lives <= 0){ gameOver(false); return; }
     // Same reset as a lost ball: a drip death also drops every power-up.
-    paddle.w = paddle.baseW;
+    restoreBasePaddleWidth();
     activePowers = {}; updatePowers();
     powerups = []; lasers = []; paddleShots = [];
     balls = [ newBall(true) ];
