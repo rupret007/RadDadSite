@@ -18,6 +18,7 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
         put(discard, 0, card => card.rank === 'K' && card.suit === 'S');
         activeSuit = topCard().suit;
         put(hand, 0, card => card.rank === 'K' && card.suit === 'C');
+        for (let i = 1; i < hand.length; i++) put(hand, i, card => !isPlayable(card));
         put(deck, deck.length - 1, card => !isPlayable(card));
         updateAll();
         return hand[0].id;
@@ -31,17 +32,10 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await page.waitForTimeout(650);
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
-    // The phone hand shows seven cards per page, so the playable card can sit
-    // on the other page of the hand pager. Page to it the way a player would
-    // instead of tapping a card the layout is hiding, then check that the
-    // unmatched draw left it playable.
     const pager = page.locator('.mobile-hand-pager');
     await expect(pager).toBeVisible();
-    for (let step = 0; step < 2 && !(await match.isVisible()); step++) {
-        const next = pager.getByRole('button', { name: 'Next cards' });
-        if (await next.isEnabled()) await next.tap();
-        else await pager.getByRole('button', { name: 'Previous cards' }).tap();
-    }
+    await expect(match).toBeHidden();
+    await pager.getByRole('button', { name: 'Next cards' }).tap();
     await expect(match).toBeVisible();
     await expect(match).toHaveClass(/\bplayable\b/);
     await match.tap();
