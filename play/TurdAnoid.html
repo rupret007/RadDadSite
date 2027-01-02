@@ -1725,6 +1725,14 @@ function paddleKeepsTimedSize(){
   // so this only keeps size across a direct newLevel() rebuild (QA/restart churn).
   return !!(activePowers.big || activePowers.shrink);
 }
+function restoreBasePaddleWidth(){
+  // A lost ball or a drip ends every timed power-up, so the paddle returns to
+  // its base width. The frame that draws it must still be inside the playfield.
+  paddle.w = paddle.baseW;
+  const keepInside = x => Math.max(paddle.w/2, Math.min(W - paddle.w/2, x));
+  paddle.x = keepInside(paddle.x);
+  if(paddle.aimX != null) paddle.aimX = keepInside(paddle.aimX);
+}
 function syncTimedPaddleWidth(){
   let width = paddle.baseW;
   if(activePowers.big) width *= paddle.wideScale;
@@ -3177,7 +3185,7 @@ function step(dt){
     shake = Math.max(shake, 12);
     lifeGrace = LIFE_GRACE_FRAMES;
     if(lives <= 0){ gameOver(false); return; }
-    paddle.w = paddle.baseW;
+    restoreBasePaddleWidth();
     activePowers = {}; updatePowers();
     powerups = []; lasers = []; paddleShots = [];
     balls = [ newBall(true) ];
@@ -3334,7 +3342,7 @@ function step(dt){
     lifeGrace = LIFE_GRACE_FRAMES;
     if(lives <= 0){ gameOver(false); return; }
     // Same reset as a lost ball: a drip death also drops every power-up.
-    paddle.w = paddle.baseW;
+    restoreBasePaddleWidth();
     activePowers = {}; updatePowers();
     powerups = []; lasers = []; paddleShots = [];
     balls = [ newBall(true) ];
