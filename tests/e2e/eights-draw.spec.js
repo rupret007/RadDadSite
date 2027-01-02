@@ -31,7 +31,14 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await page.waitForTimeout(650);
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
-    await page.getByRole('button', { name: 'Next cards' }).tap();
+    // The phone hand shows seven cards per page. The card is still available;
+    // reach its page through the pager the way a player does.
+    const pager = page.getByRole('navigation', { name: 'Browse your hand' });
+    await expect(pager).toContainText('1–7 / 8');
+    await expect(match).toBeHidden();
+    await pager.getByRole('button', { name: 'Next cards' }).tap();
+    await expect(pager).toContainText('8–8 / 8');
+    await expect(match).toBeVisible();
     await expect(match).toHaveClass(/\bplayable\b/);
     await match.tap();
     await page.locator('#playBtn').tap();
