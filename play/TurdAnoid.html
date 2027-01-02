@@ -2318,6 +2318,11 @@ function gameOver(won){
   state = won?'win':'gameover';
   running=false;
   cancelLevelTransition();
+  // The run is over: no ball stays in play and no launch stays pending, so the
+  // end screen never shows a live ball or offers another one.
+  balls = [];
+  waitingLaunch = false;
+  btnLaunch.classList.remove('show');
   if(gameMode === 'boss'){
     bossBest = Math.max(bossBest, score);
     persistPrefs({ bossBest });
@@ -3022,6 +3027,7 @@ function step(dt){
         if(!endgameCueShown){ endgameCueShown = true; floatText('SNIFFING OUT THE LAST ONES', W/2, H*0.55, '#8effb4'); }
       }
     }
+    const fromX = b.x, fromY = b.y;
     b.x += b.vx*ts; b.y += b.vy*ts;
     if(b.fire>0) b.fire -= ts;
     if(b.squash > 0) b.squash = Math.max(0, b.squash - 0.12*ts);
@@ -3076,18 +3082,11 @@ function step(dt){
       const br = bricks[i];
       const contact = TPHYSICS.brickContact(b, br);
       if(contact){
-        const {dx,dy,px,py} = contact;
+        const pierces = b.ghost>0 || (b.fire>0 && !steel(br));
+        if(!pierces && !TPHYSICS.bounceOffBrick(b, br, fromX, fromY)) continue;
+        const {px,py} = contact;
         let scoreEvent = true;
         if(steel(br)){
-          if(b.ghost>0){
-            // Ghost slides past steel without melting it.
-          } else if(b.fire>0){
-            if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-            else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
-          } else {
-            if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-            else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
-          }
           if(scoreEvent){
             if(br.metal) sfx.metal();
             else sfx.brick();
@@ -3110,8 +3109,6 @@ function step(dt){
         } else if(b.fire>0){
           br.hp -= 2;
         } else {
-          if(px < py){ b.vx = dx>0 ? Math.abs(b.vx) : -Math.abs(b.vx); }
-          else        { b.vy = dy>0 ? Math.abs(b.vy) : -Math.abs(b.vy); }
           br.hp -= 1;
           b.squash = Math.min(1, (b.squash||0) + 0.6);
           b.squashAng = px < py ? 0 : Math.PI/2;
