@@ -1,4 +1,5 @@
 const { test, expect } = require('./fixtures');
+const { CHESS_CASTLING_FIXTURES, chessSave } = require('../fixtures/chess-castling');
 
 async function start(page, mode = 'computer') {
     await page.goto('/play/chess.html');
@@ -424,6 +425,133 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
         await expect(piece).toHaveCSS('filter', /drop-shadow.*drop-shadow/);
     }
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
+});
+
+test('opposing kings cannot move onto adjacent squares at 390x844', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const square = name => page.locator(`[data-square="${name}"]`);
+    const moves = page.locator('#moves button');
+    const play = async (from, to) => {
+        await activate(square(from));
+        await activate(square(to));
+    };
+    const savedGame = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+    const expectKing = (color, at) => expect.poll(() => page
+        .locator(`cg-board piece.king.${color.toLowerCase()}:not(.fading):not(.anim)`)
+        .evaluateAll(kings => kings.map(king => king.cgKey))).toEqual([at]);
+    const expectRejected = async (from, to, plies, turn, opponent) => {
+        const before = await savedGame();
+        expect(JSON.parse(before)?.moves).toHaveLength(plies);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'false');
+        await activate(square(from));
+        // Without the king selected, no square is marked and the check below
+        // would pass for the wrong reason.
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expect(square(to)).not.toHaveClass(/\blegal\b/);
+        await expect(page.locator('#status')).toContainText(`${turn} king at ${from}.`);
+        await activate(square(to));
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+        // The rejection message alone cannot distinguish two different illegal targets.
+        await expect(square(to)).toHaveAttribute('tabindex', '0');
+        await expect(page.locator('#turn')).toHaveText(`${turn} to move`);
+        await expectKing(turn, from);
+        await expectKing(turn === 'Black' ? 'White' : 'Black', opponent);
+        await expect(moves).toHaveCount(plies);
+        await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, ${turn} king`, 'i'));
+        await expect(square(to)).toHaveAttribute('aria-label', new RegExp(`^${to}, empty`, 'i'));
+        expect(await savedGame()).toBe(before);
+        await activate(square(from));
+    };
+    const expectLegal = async (from, to, plies, piece) => {
+        await activate(square(from));
+        await expect(square(to)).toHaveClass(/\blegal\b/);
+        await activate(square(to));
+        await expect(moves).toHaveCount(plies);
+        await expectKing(piece, to);
+        await expect(square(to)).toHaveAttribute('aria-label', new RegExp(`^${to}, ${piece} king`, 'i'));
+        await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, empty`, 'i'));
+    };
+
+    // Stop the pawn on e3 so only White's king on g4 guards f5 and g5.
+    for (const [from, to] of [['e2', 'e3'], ['e7', 'e6'], ['e1', 'e2'], ['e8', 'e7'],
+        ['e2', 'f3'], ['e7', 'f6'], ['f3', 'g4']]) { await play(from, to); }
+    await expect(moves).toHaveCount(7);
+
+    // Black cannot step to f5 or g5, which touch White's king on g4.
+    await expectRejected('f6', 'f5', 7, 'Black', 'g4');
+    await expectRejected('f6', 'g5', 7, 'Black', 'g4');
+    await expectLegal('f6', 'e5', 8, 'Black');
+
+    // White cannot step to f4, which touches Black's king on e5, but f3 is legal.
+    await expectRejected('g4', 'f4', 8, 'White', 'e5');
+    await expectLegal('g4', 'f3', 9, 'White');
+
+    // Once Black moves away, f4 is safe. Only the king on f4 guards e4 horizontally.
+    await expectLegal('e5', 'd5', 10, 'Black');
+    await expectLegal('f3', 'f4', 11, 'White');
+    await expectRejected('d5', 'e4', 11, 'Black', 'f4');
+    await expectLegal('d5', 'c5', 12, 'Black');
+    await page.screenshot({ path: test.info().outputPath('chess-king-adjacency-390x844.png') });
+});
+
+test('castling rejects attacked squares and moves king and rook when legal at 390x844', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const square = name => page.locator(`[data-square="${name}"]`);
+    const renderedPiece = name => page.locator('#board piece').evaluateAll((nodes, key) => {
+        const node = nodes.find(item => item.cgKey === key && !item.classList.contains('ghost') && !item.classList.contains('fading'));
+        return node ? node.className : '';
+    }, name);
+    const loadFixture = async fixture => {
+        // Leave the chess page first: its pagehide handler persists the previous
+        // game, which would otherwise overwrite the next fixture's save.
+        await page.goto('/play/');
+        await page.evaluate(save => localStorage.setItem('arcade_chess_save_v1', JSON.stringify(save)), chessSave(fixture.moves));
+        await page.goto('/play/chess.html');
+        await page.locator('#continue').click();
+        await expect(page.locator('#board')).toBeVisible();
+        await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+    };
+    const expectPiece = async (name, color, role) => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, ${color} ${role}`, 'i'));
+        await expect.poll(() => renderedPiece(name)).toMatch(new RegExp(`\\b${color} ${role}\\b`));
+    };
+    const expectEmpty = async name => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, empty`));
+        await expect.poll(() => renderedPiece(name)).toBe('');
+    };
+    for (const fixture of CHESS_CASTLING_FIXTURES) {
+        await loadFixture(fixture);
+        if (fixture.casts) {
+            let expectedMoves = fixture.moves.length;
+            for (const cast of fixture.casts) {
+                await activate(square(cast.from));
+                await expect(square(cast.to)).toHaveClass(/\blegal\b/);
+                await activate(square(cast.to));
+                expectedMoves++;
+                await expect(page.locator('#moves button')).toHaveCount(expectedMoves);
+                await expect(page.locator('#moves button').last()).toHaveText(cast.san);
+                await expectPiece(cast.king, cast.color, 'king');
+                await expectPiece(cast.rook, cast.color, 'rook');
+                await expectEmpty(cast.kingFrom);
+                await expectEmpty(cast.rookFrom);
+            }
+        } else {
+            await activate(square(fixture.select));
+            await expect(square(fixture.select)).toHaveAttribute('aria-pressed', 'true');
+            await expect(square(fixture.target)).not.toHaveClass(/\blegal\b/);
+            await activate(square(fixture.target));
+            await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+            await expectPiece(fixture.king, 'white', 'king');
+            await expectPiece(fixture.rook, 'white', 'rook');
+            await expectEmpty(fixture.target);
+        }
+        await page.screenshot({ path: test.info().outputPath(`${fixture.name.replace(/[^a-z0-9]+/gi, '-')}.png`) });
+    }
 });
 
 test('stalemate is a draw at 375x812', async ({ page }) => {
