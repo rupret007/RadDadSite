@@ -676,6 +676,28 @@ test('a replacement rook on h1 does not restore white kingside castling at 390x8
     expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(saved);
 });
 
+test('knights can jump intervening pieces with g1 to f3 at 390x844', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    await expect(page.locator('#board piece:not(.ghost)')).toHaveCount(32);
+    await expect(page.locator('[data-square=f2]')).toHaveAttribute('aria-label', /White pawn/);
+    await expect(page.locator('[data-square=g2]')).toHaveAttribute('aria-label', /White pawn/);
+    await page.locator('[data-square=g1]').click();
+    await expect(page.locator('[data-square=f3]')).toHaveAttribute('aria-label', /legal move/);
+    await expect(page.locator('[data-square=h3]')).toHaveAttribute('aria-label', /legal move/);
+    await expect(page.locator('[data-square=g1]')).toHaveAttribute('class', /selected/);
+    await page.locator('[data-square=f3]').click();
+    await expect(page.locator('#moves button')).toHaveCount(1);
+    await expect(page.locator('#moves button')).toHaveText('Nf3');
+    await expect(page.locator('[data-square=f3]')).toHaveAttribute('aria-label', /White knight/);
+    await expect(page.locator('[data-square=g1]')).toHaveAttribute('aria-label', /empty/);
+    await expect(page.locator('[data-square=f2]')).toHaveAttribute('aria-label', /White pawn/);
+    await expect(page.locator('[data-square=g2]')).toHaveAttribute('aria-label', /White pawn/);
+    await expect(page.locator('#board')).toHaveAttribute('aria-label', /Black to move\./);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1')).moves)).toEqual(['g1f3']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('a starting pawn cannot jump over an occupied square at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
