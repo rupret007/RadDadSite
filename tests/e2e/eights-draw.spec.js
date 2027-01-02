@@ -5,24 +5,25 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 test('an unmatched draw keeps a previously playable card available', async ({ page }) => {
     await page.goto('/play/crapeights.html');
     await page.locator('#quickStartBtn').tap();
-    // The king of clubs sorts last. An unmatched eighth card moves it to page two.
+    // Arrange one ordinary match and an unplayable draw without duplicating cards.
     const id = await page.evaluate(() => {
         const hand = players[0].hand;
-        const piles = [deck, ...players.map(player => player.hand), discard];
+        const piles = [deck, discard, ...players.map(player => player.hand)];
         function put(target, index, predicate) {
             const source = piles.find(pile => pile.some(predicate));
             const at = source.findIndex(predicate);
             [target[index], source[at]] = [source[at], target[index]];
         }
-        put(discard, 0, card => card.suit === 'C' && card.rank === '3');
+        // The king of clubs sorts last, so an unmatched draw pushes it onto page two.
+        put(discard, 0, card => card.rank === 'K' && card.suit === 'S');
         activeSuit = topCard().suit;
-        put(hand, 0, card => card.suit === 'C' && card.rank === 'K');
+        put(hand, 0, card => card.rank === 'K' && card.suit === 'C');
         for (let i = 1; i < hand.length; i++) put(hand, i, card => !isPlayable(card));
         put(deck, deck.length - 1, card => !isPlayable(card));
         updateAll();
         return hand[0].id;
     });
-    const match = page.locator(`#playerHand [data-card-id="${id}"]`);
+    const match = page.locator('#playerHand [data-card-id="' + id + '"]');
     await expect(match).toBeVisible();
     await expect(match).toHaveClass(/\bplayable\b/);
     await page.locator('#drawBtn').tap();
@@ -34,6 +35,7 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await expect(match).toBeHidden();
     await page.getByRole('button', { name: 'Next cards' }).tap();
     await expect(match).toBeVisible();
+    await expect(match).toHaveClass(/\bplayable\b/);
     await match.tap();
     await page.locator('#playBtn').tap();
     await expect(match).toHaveCount(0);
