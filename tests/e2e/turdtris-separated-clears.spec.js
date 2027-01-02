@@ -15,9 +15,8 @@ test('Turdtris clears two nonadjacent rows together and keeps the row between th
         for (let row = 0; row < rows; row++) playfield[row].fill(0);
         playfield[rows - 1].fill('J');
         playfield[rows - 1][4] = 0;
-        playfield[rows - 2].fill('L');
-        playfield[rows - 2][4] = 0;
-        playfield[rows - 2][7] = 0;
+        // Distinct neighbors expose a misplaced cell even if the gap survives.
+        playfield[rows - 2] = ['T', 'L', 'S', 'O', 0, 'J', 'Z', 0, 'T', 'L'];
         playfield[rows - 3].fill('S');
         playfield[rows - 3][4] = 0;
         // A clockwise turn puts the I's occupied column over both gaps.
@@ -43,9 +42,7 @@ test('Turdtris clears two nonadjacent rows together and keeps the row between th
     // The middle row falls one place with its gap at column 7 intact.
     // The top cell of the I falls two places. All other cells are empty.
     const expected = Array.from({ length: 22 }, () => new Array(10).fill(0));
-    expected[21] = new Array(10).fill('L');
-    expected[21][4] = 'I';
-    expected[21][7] = 0;
+    expected[21] = ['T', 'L', 'S', 'O', 'I', 'J', 'Z', 0, 'T', 'L'];
     expected[20][4] = 'I';
 
     expect(after.playfield).toStrictEqual(expected);
