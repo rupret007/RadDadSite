@@ -496,6 +496,50 @@ test('a replacement rook on h1 does not restore white kingside castling at 390x8
     expect(await page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'))).toBe(saved);
 });
 
+test('a king cannot enter an empty square attacked by a pawn on a 390x844 phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    // Legal play to a position with a black pawn on d5, the white king on e3 and e4 empty.
+    for (const [from, to] of [['d2', 'd4'], ['d7', 'd5'], ['e1', 'd2'], ['a7', 'a6'], ['d2', 'e3'], ['a6', 'a5']]) await move(page, from, to);
+    await expect(page.locator('#moves button')).toHaveCount(6);
+    await expect(page.locator('[data-square=d5]')).toHaveAttribute('aria-label', /^d5, Black pawn/);
+    await expect(page.locator('[data-square=e3]')).toHaveAttribute('aria-label', /^e3, White king/);
+    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', /^e4, empty/);
+    const kingOnE3 = () => page.locator('#board piece.king.white').evaluateAll(pieces => pieces.some(piece => piece.cgKey === 'e3'));
+
+    // Tap the king, then the attacked square.
+    await page.locator('[data-square=e3]').click();
+    await expect(page.locator('[data-square=e4]')).not.toHaveClass(/\blegal\b/);
+    await page.locator('[data-square=e4]').click();
+    await expect(page.locator('#status')).toHaveText(/king cannot move to e4\. The black pawn on d5 attacks that square\./);
+    await expect(page.locator('#moves button')).toHaveCount(6);
+    await expect(page.locator('[data-square=e3]')).toHaveAttribute('aria-label', /^e3, White king/);
+    await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', /^e4, empty/);
+
+    // Drag the king onto the attacked square.
+    await page.keyboard.press('Escape');
+    const from = await page.locator('[data-square=e3]').boundingBox(), to = await page.locator('[data-square=e4]').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('#moves button')).toHaveCount(6);
+    await expect.poll(kingOnE3).toBe(true);
+
+    // Keyboard: select the king, move up to e4 and confirm.
+    await page.locator('[data-square=e3]').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#status')).toHaveText(/king cannot move to e4\. The black pawn on d5 attacks that square\./);
+    await expect(page.locator('#moves button')).toHaveCount(6);
+    await expect(page.locator('[data-square=e3]')).toHaveAttribute('aria-label', /^e3, White king/);
+
+    // A legal king move still plays, so the rejection is about the attacked square only.
+    await page.keyboard.press('Escape');
+    await move(page, 'e3', 'f3');
+    await expect(page.locator('#moves button')).toHaveCount(7);
+});
+
 test('a starting pawn cannot jump over an occupied square at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();

@@ -33,6 +33,7 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await expect(page.locator('#passBtn')).toBeEnabled();
     await page.getByRole('button', { name: 'Next cards' }).tap();
     await expect(match).toHaveClass(/\bplayable\b/);
+    await expect(match).toBeVisible();
     await match.tap();
     await page.locator('#playBtn').tap();
     await expect(match).toHaveCount(0);
