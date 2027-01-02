@@ -94,8 +94,13 @@ test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
     test('canonical watch link remains operable', async ({ page }) => {
         await preview(page);
-        await expect(page.locator('[data-medley]')).toHaveAttribute('href', url);
-        await expect(page.locator('.medley__play')).toBeVisible();
+        const card = page.locator('[data-medley]');
+        await expect(card).toHaveAttribute('href', url);
+        await expect(card.locator('.medley__play')).toBeVisible();
+        const heading = await card.getByRole('heading').textContent();
+        await expect(card).toHaveAccessibleName(
+            `${heading}. Watch the Christmas medley on YouTube (opens in a new tab)`
+        );
     });
 });
 
