@@ -19,7 +19,12 @@ function pageFunction(name) {
     throw new Error(`Could not read ${name}() from play/turdtris.html.`);
 }
 
-const source = `${pageFunction('isValidMove')}\n${pageFunction('movePiece')}\n({ isValidMove, movePiece })`;
+const source = [
+    pageFunction('isValidMove'),
+    pageFunction('syncChallengeClock'),
+    pageFunction('movePiece'),
+    '({ isValidMove, movePiece })'
+].join('\n');
 
 function loadGame({ playfield, tetromino }) {
     const scope = {
@@ -27,6 +32,8 @@ function loadGame({ playfield, tetromino }) {
         rows: playfield.length,
         cols: playfield[0].length,
         tetromino,
+        runMode: 'classic',
+        performance,
         gameOver: false,
         paused: false,
         playSfx() {},

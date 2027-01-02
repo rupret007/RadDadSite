@@ -34,6 +34,8 @@ function number(name) {
 const context = {
     tetromino: null,
     rotationBuffer: null,
+    runMode: 'classic',
+    performance,
     gameOver: false,
     paused: false
 };
@@ -51,6 +53,7 @@ const game = runInNewContext([
     block('rotateCCW'),
     block('isValidMove'),
     block('getKickData'),
+    block('syncChallengeClock'),
     block('tryRotate'),
     'var recentMoveWasRotate, lastKickUsed;',
     'function resetLockDelayOnAction() {}',
