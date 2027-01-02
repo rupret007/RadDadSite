@@ -18,12 +18,52 @@ on:
 permissions:
   contents: read
 
+env:
+  PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: ubuntu24.04-x64
+
 jobs:
+  deploy-harness:
+    # The rollback fixture uses a tight synchronization window. Keep this
+    # offline test on the quieter host and require it before the browser job.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request' }}
+    runs-on: [self-hosted, storyci, nuc]
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact workflow commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Exercise deployment and rollback with mock responses
+        run: |
+          umask 022
+          npm run test:deploy
+
   test:
     name: test
-    runs-on: ubuntu-24.04
+    needs: deploy-harness
+    # Forks run npm test in full on GitHub. Fail explicitly for a missing
+    # or failed trusted harness so the required test cannot turn into a skip.
+    if: ${{ !cancelled() }}
+    runs-on: ${{ (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && fromJSON('["self-hosted","storyci","nuc"]') || 'ubuntu-24.04' }}
 
     steps:
+      - name: Require successful deployment tests on trusted runs
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request' }}
+        env:
+          HARNESS_RESULT: ${{ needs.deploy-harness.result }}
+        run: test "$HARNESS_RESULT" = success
+
       - name: Check out exact workflow commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -42,13 +82,31 @@ jobs:
         run: npm run check
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Run automated tests
-        run: npm test
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            npm run test:docs
+            npm run test:unit -- --maxWorkers=2 --testTimeout=30000
+            RAD_DAD_TEST_PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+            export RAD_DAD_TEST_PORT
+            # Browser workers share a CPU quota on the host. Keep all tests and time limits.
+            npm run test:e2e -- --workers=2
+          else
+            npm test
+          fi
 
       - name: Lint deployment shell
         run: |
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            export PATH="$HOME/.local/bin:$PATH"
+          fi
           shellcheck --version
           npm run lint:deploy
 
