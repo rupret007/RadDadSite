@@ -43,9 +43,14 @@
 
   function isolate(record, parent = doc.body) {
     for (const child of parent.children) {
-      if (child === record.dialog) {continue;}
-      if (child.contains(record.dialog)) {isolate(record, child);}
-      else {
+      if (child.contains(record.dialog)) {
+        // Rotation can move the open sheet into a formerly isolated branch.
+        if (record.background.has(child)) {
+          child.inert = record.background.get(child);
+          record.background.delete(child);
+        }
+        if (child !== record.dialog) {isolate(record, child);}
+      } else {
         if (!record.background.has(child)) {record.background.set(child, !!child.inert);}
         child.inert = true;
       }

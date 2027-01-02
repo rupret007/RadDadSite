@@ -113,3 +113,25 @@ diff --git a/turdtris.html b/turdtris.html
 
  if (canvas) {
    let touchStartX = 0;
+diff --git a/games/suite-dialog-focus.js b/games/suite-dialog-focus.js
+index dc4406b..4f0dfe8 100644
+--- a/games/suite-dialog-focus.js
++++ b/games/suite-dialog-focus.js
+@@ -43,9 +43,14 @@
+
+   function isolate(record, parent = doc.body) {
+     for (const child of parent.children) {
+-      if (child === record.dialog) {continue;}
+-      if (child.contains(record.dialog)) {isolate(record, child);}
+-      else {
++      if (child.contains(record.dialog)) {
++        // Rotation can move the open sheet into a formerly isolated branch.
++        if (record.background.has(child)) {
++          child.inert = record.background.get(child);
++          record.background.delete(child);
++        }
++        if (child !== record.dialog) {isolate(record, child);}
++      } else {
+         if (!record.background.has(child)) {record.background.set(child, !!child.inert);}
+         child.inert = true;
+       }
