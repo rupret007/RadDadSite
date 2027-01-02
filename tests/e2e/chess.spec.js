@@ -472,6 +472,7 @@ test('castling rejects attacked squares and moves king and rook when legal at 39
             }
         } else {
             await activate(square(fixture.select));
+            await expect(square(fixture.select)).toHaveAttribute('aria-pressed', 'true');
             await expect(square(fixture.target)).not.toHaveClass(/\blegal\b/);
             await activate(square(fixture.target));
             await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
