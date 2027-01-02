@@ -58,6 +58,14 @@ describe('evergreen public band surfaces', () => {
         expect(cards[4].hasAttribute('data-inline-video')).toBe(false);
         expect(doc.querySelector('[data-video-frame]').hasAttribute('src')).toBe(false);
     });
+    it('names the medley fallback link with its visible heading, YouTube action and new-tab notice', async () => {
+        const { doc } = await page();
+        const card = doc.querySelector('a[data-medley]');
+        const heading = card.querySelector('h2').textContent.trim();
+        expect(card.getAttribute('aria-label')).toBe(
+            `${heading}. Watch the Christmas medley on YouTube (opens in a new tab)`
+        );
+    });
     it('puts live performances before the covers wall and booking within the first section', async () => {
         const { doc } = await page();
         expect([...doc.querySelectorAll('main > section')].map(node => node.id)).toEqual(['home', ...(release.watchUrl ? ['christmas'] : []), 'watch','hang-out','arcade','covers','band','','shows','contact', 'press-kit']);
