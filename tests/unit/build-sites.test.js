@@ -1,11 +1,11 @@
 // @vitest-environment node
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLIENT_SOURCE_PATHS, verifyProductionArtifact } from '../../scripts/lib/production-artifact.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -48,15 +48,24 @@ function snapshot(root) {
     return entries;
 }
 
-afterEach(async () => {
+afterAll(async () => {
     await Promise.all(temporaryDirectories.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe('build output isolation', () => {
+    // Build the same starting site once. Each mode gets a separate copy so a
+    // custom build that overwrites dist cannot affect the other case.
+    let previousDist;
+    beforeAll(async () => {
+        const { projectRoot } = await fixture();
+        build(projectRoot);
+        previousDist = join(projectRoot, 'dist');
+    });
+
     it.each([false, true])('preserves a previous Sites build with custom output (client only: %s)', async (clientOnly) => {
         const { root, projectRoot } = await fixture();
-        build(projectRoot);
         const dist = join(projectRoot, 'dist');
+        cpSync(previousDist, dist, { recursive: true });
         expect(await readFile(join(dist, 'server/index.js'), 'utf8'))
             .toBe(await readFile(join(projectRoot, 'worker/index.js'), 'utf8'));
         await writeFile(join(dist, 'user-sentinel.txt'), 'keep this build\n');
@@ -75,7 +84,9 @@ describe('build output isolation', () => {
                 .toBe(await readFile(join(projectRoot, 'worker/index.js'), 'utf8'));
         }
     });
+});
 
+describe('build output paths', () => {
     it('resolves relative output against the working directory and leaves a clean checkout unchanged', async () => {
         const { root, projectRoot } = await fixture();
         const before = snapshot(projectRoot);

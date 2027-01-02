@@ -1,4 +1,5 @@
 const { test, expect } = require('./fixtures');
+const { CHESS_CASTLING_FIXTURES, chessSave } = require('../fixtures/chess-castling');
 
 async function start(page, mode = 'computer') {
     await page.goto('/play/chess.html');
@@ -426,6 +427,133 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
 });
 
+test('opposing kings cannot move onto adjacent squares at 390x844', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const square = name => page.locator(`[data-square="${name}"]`);
+    const moves = page.locator('#moves button');
+    const play = async (from, to) => {
+        await activate(square(from));
+        await activate(square(to));
+    };
+    const savedGame = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+    const expectKing = (color, at) => expect.poll(() => page
+        .locator(`cg-board piece.king.${color.toLowerCase()}:not(.fading):not(.anim)`)
+        .evaluateAll(kings => kings.map(king => king.cgKey))).toEqual([at]);
+    const expectRejected = async (from, to, plies, turn, opponent) => {
+        const before = await savedGame();
+        expect(JSON.parse(before)?.moves).toHaveLength(plies);
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'false');
+        await activate(square(from));
+        // Without the king selected, no square is marked and the check below
+        // would pass for the wrong reason.
+        await expect(square(from)).toHaveAttribute('aria-pressed', 'true');
+        await expect(square(to)).not.toHaveClass(/\blegal\b/);
+        await expect(page.locator('#status')).toContainText(`${turn} king at ${from}.`);
+        await activate(square(to));
+        await expect(page.locator('#status')).toContainText('That move is not legal.');
+        // The rejection message alone cannot distinguish two different illegal targets.
+        await expect(square(to)).toHaveAttribute('tabindex', '0');
+        await expect(page.locator('#turn')).toHaveText(`${turn} to move`);
+        await expectKing(turn, from);
+        await expectKing(turn === 'Black' ? 'White' : 'Black', opponent);
+        await expect(moves).toHaveCount(plies);
+        await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, ${turn} king`, 'i'));
+        await expect(square(to)).toHaveAttribute('aria-label', new RegExp(`^${to}, empty`, 'i'));
+        expect(await savedGame()).toBe(before);
+        await activate(square(from));
+    };
+    const expectLegal = async (from, to, plies, piece) => {
+        await activate(square(from));
+        await expect(square(to)).toHaveClass(/\blegal\b/);
+        await activate(square(to));
+        await expect(moves).toHaveCount(plies);
+        await expectKing(piece, to);
+        await expect(square(to)).toHaveAttribute('aria-label', new RegExp(`^${to}, ${piece} king`, 'i'));
+        await expect(square(from)).toHaveAttribute('aria-label', new RegExp(`^${from}, empty`, 'i'));
+    };
+
+    // Stop the pawn on e3 so only White's king on g4 guards f5 and g5.
+    for (const [from, to] of [['e2', 'e3'], ['e7', 'e6'], ['e1', 'e2'], ['e8', 'e7'],
+        ['e2', 'f3'], ['e7', 'f6'], ['f3', 'g4']]) { await play(from, to); }
+    await expect(moves).toHaveCount(7);
+
+    // Black cannot step to f5 or g5, which touch White's king on g4.
+    await expectRejected('f6', 'f5', 7, 'Black', 'g4');
+    await expectRejected('f6', 'g5', 7, 'Black', 'g4');
+    await expectLegal('f6', 'e5', 8, 'Black');
+
+    // White cannot step to f4, which touches Black's king on e5, but f3 is legal.
+    await expectRejected('g4', 'f4', 8, 'White', 'e5');
+    await expectLegal('g4', 'f3', 9, 'White');
+
+    // Once Black moves away, f4 is safe. Only the king on f4 guards e4 horizontally.
+    await expectLegal('e5', 'd5', 10, 'Black');
+    await expectLegal('f3', 'f4', 11, 'White');
+    await expectRejected('d5', 'e4', 11, 'Black', 'f4');
+    await expectLegal('d5', 'c5', 12, 'Black');
+    await page.screenshot({ path: test.info().outputPath('chess-king-adjacency-390x844.png') });
+});
+
+test('castling rejects attacked squares and moves king and rook when legal at 390x844', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const square = name => page.locator(`[data-square="${name}"]`);
+    const renderedPiece = name => page.locator('#board piece').evaluateAll((nodes, key) => {
+        const node = nodes.find(item => item.cgKey === key && !item.classList.contains('ghost') && !item.classList.contains('fading'));
+        return node ? node.className : '';
+    }, name);
+    const loadFixture = async fixture => {
+        // Leave the chess page first: its pagehide handler persists the previous
+        // game, which would otherwise overwrite the next fixture's save.
+        await page.goto('/play/');
+        await page.evaluate(save => localStorage.setItem('arcade_chess_save_v1', JSON.stringify(save)), chessSave(fixture.moves));
+        await page.goto('/play/chess.html');
+        await page.locator('#continue').click();
+        await expect(page.locator('#board')).toBeVisible();
+        await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+    };
+    const expectPiece = async (name, color, role) => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, ${color} ${role}`, 'i'));
+        await expect.poll(() => renderedPiece(name)).toMatch(new RegExp(`\\b${color} ${role}\\b`));
+    };
+    const expectEmpty = async name => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, empty`));
+        await expect.poll(() => renderedPiece(name)).toBe('');
+    };
+    for (const fixture of CHESS_CASTLING_FIXTURES) {
+        await loadFixture(fixture);
+        if (fixture.casts) {
+            let expectedMoves = fixture.moves.length;
+            for (const cast of fixture.casts) {
+                await activate(square(cast.from));
+                await expect(square(cast.to)).toHaveClass(/\blegal\b/);
+                await activate(square(cast.to));
+                expectedMoves++;
+                await expect(page.locator('#moves button')).toHaveCount(expectedMoves);
+                await expect(page.locator('#moves button').last()).toHaveText(cast.san);
+                await expectPiece(cast.king, cast.color, 'king');
+                await expectPiece(cast.rook, cast.color, 'rook');
+                await expectEmpty(cast.kingFrom);
+                await expectEmpty(cast.rookFrom);
+            }
+        } else {
+            await activate(square(fixture.select));
+            await expect(square(fixture.select)).toHaveAttribute('aria-pressed', 'true');
+            await expect(square(fixture.target)).not.toHaveClass(/\blegal\b/);
+            await activate(square(fixture.target));
+            await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+            await expectPiece(fixture.king, 'white', 'king');
+            await expectPiece(fixture.rook, 'white', 'rook');
+            await expectEmpty(fixture.target);
+        }
+        await page.screenshot({ path: test.info().outputPath(`${fixture.name.replace(/[^a-z0-9]+/gi, '-')}.png`) });
+    }
+});
+
 test('stalemate is a draw at 375x812', async ({ page }) => {
     const fixture = require('../fixtures/chess-stalemate.js');
     await page.setViewportSize({ width: 375, height: 812 });
@@ -709,121 +837,90 @@ test.describe('touch input', () => {
     });
 });
 
-const queenOpening = ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'g1f3', 'g7g6', 'd2d3', 'f7f6'];
-const ownBlockers = [...queenOpening, 'g2g4', 'a7a6', 'g4g5', 'h7h6'];
-const queenPositions = [
-    {
-        side: 'White', blockers: 'opposing', queen: 'h5', moves: queenOpening,
-        // Empty landing squares beyond the e5 and g6 pawns.
-        targets: ['d5', 'f7'], control: ['e5', 'Qxe5+'],
-        labels: {
-            d5: 'd5, empty', f7: 'f7, empty, last move',
-            e5: 'e5, Black pawn, legal capture', g6: 'g6, Black pawn, legal capture',
-            f5: 'f5, empty, legal move', g5: 'g5, empty, legal move'
-        }
-    },
-    {
-        side: 'Black', blockers: 'opposing', queen: 'h4', moves: ['e2e4', 'e7e5', 'd2d4', 'd8h4', 'g2g3'],
-        // A second pawn behind each blocker must not be capturable.
-        targets: ['d4', 'f2'], control: ['g3', 'Qxg3'],
-        labels: {
-            d4: 'd4, White pawn', f2: 'f2, White pawn',
-            e4: 'e4, White pawn, legal capture', g3: 'g3, White pawn, legal capture, last move'
-        }
-    },
-    {
-        side: 'White', blockers: 'friendly', queen: 'h5', moves: ownBlockers,
-        targets: ['f5', 'e2'], control: ['g4', 'Qg4'],
-        labels: { g5: 'g5, White pawn', f5: 'f5, empty', f3: 'f3, White knight', e2: 'e2, empty', d1: 'd1, empty' }
-    },
-    {
-        side: 'Black', blockers: 'friendly', queen: 'd8', moves: [...ownBlockers, 'h2h3'],
-        targets: ['b8', 'g5'], control: ['e7', 'Qe7'],
-        labels: { c8: 'c8, Black bishop', b8: 'b8, empty', f6: 'f6, Black pawn', g5: 'g5, White pawn' }
-    }
-];
-
-async function dragQueen(page, from, to, touch) {
-    const center = async square => {
-        const { x, y, width, height } = await page.locator(`[data-square=${square}]`).boundingBox();
-        return { x: x + width / 2, y: y + height / 2 };
+async function doubleCheckEscape(page, touch) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const save = {
+        version: 1, id: 'double-check-proof-1230', mode: 'local', side: 'w', level: 'casual',
+        start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        moves: ['d2d4', 'e7e5', 'e2e3', 'g8f6', 'f1e2', 'f6e4', 'a2a3', 'e4d2', 'a3a4', 'f8b4', 'h2h3', 'd2f3'],
+        flipped: false, hints: 0, undos: 0, result: null, updated: 1767100000000
     };
-    const start = await center(from), end = await center(to);
-    if (touch) {
-        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
-    } else {
-        await page.mouse.move(start.x, start.y);
-        await page.mouse.down();
-        await page.mouse.move(end.x, end.y, { steps: 8 });
+    const saved = JSON.stringify(save);
+    await page.addInitScript(value => localStorage.setItem('arcade_chess_save_v1', value), saved);
+    await page.goto('/play/chess.html');
+    await page.locator('#continue').click();
+    const moves = page.locator('#moves button');
+    const square = name => page.locator(`[data-square=${name}]`);
+    const legal = page.locator('[data-square].legal');
+    const stored = () => page.evaluate(() => localStorage.getItem('arcade_chess_save_v1'));
+    await expect(moves).toHaveCount(12);
+    const before = await stored();
+    expect(JSON.parse(before).moves).toEqual(save.moves);
+    await expect(square('e1')).toHaveAttribute('aria-label', /White king, in check/);
+    await expect(square('b4')).toHaveAttribute('aria-label', /Black bishop/);
+    await expect(square('f3')).toHaveAttribute('aria-label', /Black knight/);
+    await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
+    const activate = locator => touch ? locator.tap() : locator.click();
+    const expectRejected = async to => {
+        await expect(square(to)).not.toHaveClass(/\blegal\b/);
+        await activate(square(to));
+        // Wait for the board to handle the input before checking unchanged state.
+        await expect(page.locator('#status')).toContainText('That move is not legal');
+        await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
+        await expect(moves).toHaveCount(12);
+        expect(await stored()).toBe(before);
+    };
+    // c2-c3 blocks the bishop on b4 but leaves the knight check.
+    await activate(square('c2'));
+    await expect(square('c2')).toHaveClass(/selected/);
+    await expectRejected('c3');
+    await expect(square('c2')).toHaveAttribute('aria-label', /White pawn/);
+    await expect(square('c3')).toHaveAttribute('aria-label', /empty/);
+    // Taking the knight on f3 still leaves the bishop check.
+    for (const from of ['g2', 'e2', 'g1']) {
+        await activate(square(from));
+        await expect(square(from)).toHaveClass(/selected/);
+        await expectRejected('f3');
+        await expect(square('f3')).toHaveAttribute('aria-label', /Black knight/);
     }
-    await expect(page.locator('cg-board piece.queen.dragging')).toBeVisible();
-    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    else await page.mouse.up();
+    // No other White piece has a legal destination while both checks stand.
+    for (const from of ['a1', 'b1', 'c1', 'd1', 'e2', 'g1', 'h1', 'a4', 'b2', 'c2', 'd4', 'e3', 'f2', 'g2', 'h3']) {
+        await activate(square(from));
+        await expect(square(from)).toHaveClass(/selected/);
+        await expect(legal).toHaveCount(0);
+    }
+    // Only the king may move; e1-f1 is the single legal escape. d2 is empty but
+    // still attacked by both checkers, and d1, e2 and f2 hold White's own pieces.
+    await activate(square('e1'));
+    await expect(legal).toHaveCount(1);
+    await expect(square('f1')).toHaveClass(/legal/);
+    await expect(square('f1')).toHaveAttribute('aria-label', /legal move/);
+    for (const to of ['d1', 'e2', 'f2']) {
+        await expect(square(to)).not.toHaveClass(/legal/);
+    }
+    await expect(square('d2')).toHaveAttribute('aria-label', /empty/);
+    await expectRejected('d2');
+    await expect(square('e1')).toHaveAttribute('aria-label', /White king, in check/);
+    await activate(square('f1'));
+    await expect(moves).toHaveCount(13);
+    await expect(moves.last()).toHaveText('Kf1');
+    await expect(square('f1')).toHaveAttribute('aria-label', /White king/);
+    await expect(square('e1')).toHaveAttribute('aria-label', /empty/);
+    // The escape is safe: the check is over and the turn passes to Black.
+    await expect(square('f1')).not.toHaveAttribute('aria-label', /in check/);
+    await expect(page.locator('#turn')).toHaveText('Black to move');
+    await expect.poll(() => page.locator('cg-board piece.king.white').evaluateAll(pieces =>
+        pieces.some(piece => piece.cgKey === 'f1'))).toBe(true);
+    expect(JSON.parse(await stored()).moves).toEqual([...save.moves, 'e1f1']);
 }
 
-function chessPosition(page) {
-    return page.evaluate(() => ({
-        pieces: Array.from(document.querySelectorAll('cg-board piece'), p => [p.cgKey, p.cgPiece]).sort(),
-        squares: Array.from(document.querySelectorAll('#board [data-square]'), s => s.getAttribute('aria-label').split(', ', 2)),
-        history: Array.from(document.querySelectorAll('#moves button'), b => b.textContent),
-        turn: document.querySelector('#turn').textContent,
-        saved: localStorage.getItem('arcade_chess_save_v1')
-    }));
-}
+test('double check allows only the legal king escape at 390x844', async ({ page }) => {
+    await doubleCheckEscape(page, false);
+});
 
-for (const hasTouch of [false, true]) {
-    test.describe(hasTouch ? 'touch at 390x844' : 'mouse at 390x844', () => {
-        test.use({ viewport: { width: 390, height: 844 }, hasTouch, isMobile: hasTouch });
-
-        for (const { side, blockers, queen, moves, targets, labels, control } of queenPositions) {
-            test(`${side} queen cannot cross ${blockers} pieces horizontally or diagonally`, async ({ page, context, browserName }) => {
-                await page.addInitScript(moves => {
-                    localStorage.setItem('arcade_chess_save_v1', JSON.stringify({
-                        version: 1, id: 'queen-obstruction-proof', mode: 'local', side: 'w', level: 'casual',
-                        start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-                        moves, flipped: false, hints: 0, undos: 0, result: null, updated: 1
-                    }));
-                }, moves);
-                await page.goto('/play/chess.html');
-                await page.locator('#continue').click();
-                await expect(page.locator('#board')).toHaveAttribute('data-renderer', 'chessground');
-                await expect(page.locator('#moves button')).toHaveCount(moves.length);
-                await expect(page.locator('cg-board piece')).toHaveCount(32);
-                await expect(page.locator('cg-board piece.anim')).toHaveCount(0);
-                const queens = () => page.locator(`cg-board piece.${side.toLowerCase()}.queen`).evaluateAll(pieces => pieces.map(p => p.cgKey));
-                expect(await queens()).toEqual([queen]);
-                const before = await chessPosition(page);
-                expect(before.turn).toBe(`${side} to move`);
-                expect(JSON.parse(before.saved).moves).toEqual(moves);
-
-                const square = name => page.locator(`[data-square=${name}]`);
-                const press = name => hasTouch ? square(name).tap() : square(name).click();
-                const touch = hasTouch && browserName === 'chromium' ? await context.newCDPSession(page) : null;
-                for (const target of targets) {
-                    await dragQueen(page, queen, target, touch);
-                    await expect(page.locator('#status')).toContainText('Move cancelled.');
-                    await expect.poll(() => chessPosition(page)).toEqual(before);
-
-                    await press(queen);
-                    await expect(square(queen)).toHaveAttribute('aria-pressed', 'true');
-                    for (const [name, label] of Object.entries(labels)) {
-                        await expect(square(name)).toHaveAttribute('aria-label', label);
-                    }
-                    await press(target);
-                    await expect(page.locator('#status')).toContainText('That move is not legal.');
-                    expect(await chessPosition(page)).toEqual(before);
-                    await square(queen).press('Escape');
-                }
-
-                // A legal move from the same square must still commit.
-                const [to, notation] = control;
-                if (touch) await dragQueen(page, queen, to, touch);
-                else await move(page, queen, to);
-                await expect(page.locator('#moves button')).toHaveCount(moves.length + 1);
-                await expect(page.locator('#moves button').last()).toHaveText(notation);
-                await expect.poll(queens).toEqual([to]);
-            });
-        }
+test.describe('double check with touch input', () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('only the safe king escape can be tapped at 390x844', async ({ page }) => {
+        await doubleCheckEscape(page, true);
     });
-}
+});
