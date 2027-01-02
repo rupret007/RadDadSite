@@ -63,6 +63,9 @@ jobs:
           npm run verify:production -- --expected-sha "$DEPLOY_COMMIT_SHA"
           npm run check:artifact
 
+      - name: Validate Apache package and rehearse isolated publication
+        run: node scripts/test-public.cjs
+
       - name: Upload exact production artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -283,3 +286,32 @@ jobs:
           # shellcheck disable=SC2029 # Every expanded argument is fixed or strictly validated.
           ssh "${ssh_options[@]}" "$target" \
             "'$remote_helper' '$helper_mode' --sha '$GITHUB_SHA' --artifact '$remote_archive' --config '$remote_config'"
+
+  publish-apache:
+    name: Publish clean branch for Apache
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      # All packaging and publication scripts use only Node built-ins and Git.
+      - name: Rebuild verified source and publish only the public tree
+        env:
+          DEPLOY_COMMIT_SHA: ${{ github.sha }}
+          RAD_DAD_GOATCOUNTER_SITE: ${{ vars.RAD_DAD_GOATCOUNTER_SITE }}
+        run: |
+          BUILD_TIMESTAMP="$(git show -s --format=%cI "$DEPLOY_COMMIT_SHA")"
+          export BUILD_TIMESTAMP
+          npm run build:production
+          npm run verify:production -- --expected-sha "$DEPLOY_COMMIT_SHA"
+          node scripts/publish-public.cjs --publish
