@@ -1,4 +1,5 @@
 const { test, expect } = require('./fixtures');
+const { CHESS_CASTLING_FIXTURES, chessSave } = require('../fixtures/chess-castling');
 
 async function start(page, mode = 'computer') {
     await page.goto('/play/chess.html');
@@ -426,37 +427,61 @@ test('Chess retains both original outlines when shadow caching is unavailable', 
     await expect(page.locator('body')).not.toHaveAttribute('data-chess-shadows', '');
 });
 
-test('bishops cannot pass through an occupied square at 390x844', async ({ page }) => {
+test('castling rejects attacked squares and moves king and rook when legal at 390x844', async ({ page }) => {
+    test.setTimeout(60000);
     await page.setViewportSize({ width: 390, height: 844 });
-    await start(page, 'local');
-    const square = name => page.locator(`[data-square=${name}]`);
-    const savedMoves = () => page.evaluate(() => JSON.parse(localStorage.getItem('arcade_chess_save_v1'))?.moves);
-
-    // Blocked diagonal: White's c1 bishop has its own d2 pawn in the way, so
-    // the empty square e3 beyond it is neither offered nor accepted.
-    await expect(square('d2')).toHaveAttribute('aria-label', 'd2, White pawn');
-    await square('c1').click();
-    await expect(page.locator('#status')).toContainText('No legal moves for this piece');
-    await expect(page.locator('.square.legal')).toHaveCount(0);
-    await square('e3').click();
-    await expect(page.locator('#status')).toContainText('That move is not legal');
-    await expect(page.locator('#moves button')).toHaveCount(0);
-    await expect(page.locator('#turn')).toHaveText('White to move');
-    await expect(square('c1')).toHaveAttribute('aria-label', /White bishop/);
-    await expect(square('e3')).toHaveAttribute('aria-label', 'e3, empty');
-    await expect.poll(savedMoves).toEqual([]);
-
-    // Clear diagonal: after e4 e5, the f1 bishop has an open path to c4.
-    for (const name of ['e2', 'e4', 'e7', 'e5']) await square(name).click();
-    await expect(page.locator('#moves button')).toHaveCount(2);
-    await square('f1').click();
-    await expect(square('c4')).toHaveClass(/\blegal\b/);
-    await square('c4').click();
-    await expect(page.locator('#moves button')).toHaveCount(3);
-    await expect(page.locator('#moves button').last()).toHaveText('Bc4');
-    await expect(square('f1')).toHaveAttribute('aria-label', /f1, empty/);
-    await expect(square('c4')).toHaveAttribute('aria-label', /c4, White bishop/);
-    await expect.poll(savedMoves).toEqual(['e2e4', 'e7e5', 'f1c4']);
+    const activate = locator => test.info().project.use.hasTouch ? locator.tap() : locator.click();
+    const square = name => page.locator(`[data-square="${name}"]`);
+    const renderedPiece = name => page.locator('#board piece').evaluateAll((nodes, key) => {
+        const node = nodes.find(item => item.cgKey === key && !item.classList.contains('ghost') && !item.classList.contains('fading'));
+        return node ? node.className : '';
+    }, name);
+    const loadFixture = async fixture => {
+        // Leave the chess page first: its pagehide handler persists the previous
+        // game, which would otherwise overwrite the next fixture's save.
+        await page.goto('/play/');
+        await page.evaluate(save => localStorage.setItem('arcade_chess_save_v1', JSON.stringify(save)), chessSave(fixture.moves));
+        await page.goto('/play/chess.html');
+        await page.locator('#continue').click();
+        await expect(page.locator('#board')).toBeVisible();
+        await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+    };
+    const expectPiece = async (name, color, role) => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, ${color} ${role}`, 'i'));
+        await expect.poll(() => renderedPiece(name)).toMatch(new RegExp(`\\b${color} ${role}\\b`));
+    };
+    const expectEmpty = async name => {
+        await expect(square(name)).toHaveAttribute('aria-label', new RegExp(`^${name}, empty`));
+        await expect.poll(() => renderedPiece(name)).toBe('');
+    };
+    for (const fixture of CHESS_CASTLING_FIXTURES) {
+        await loadFixture(fixture);
+        if (fixture.casts) {
+            let expectedMoves = fixture.moves.length;
+            for (const cast of fixture.casts) {
+                await activate(square(cast.from));
+                await expect(square(cast.to)).toHaveClass(/\blegal\b/);
+                await activate(square(cast.to));
+                expectedMoves++;
+                await expect(page.locator('#moves button')).toHaveCount(expectedMoves);
+                await expect(page.locator('#moves button').last()).toHaveText(cast.san);
+                await expectPiece(cast.king, cast.color, 'king');
+                await expectPiece(cast.rook, cast.color, 'rook');
+                await expectEmpty(cast.kingFrom);
+                await expectEmpty(cast.rookFrom);
+            }
+        } else {
+            await activate(square(fixture.select));
+            await expect(square(fixture.select)).toHaveAttribute('aria-pressed', 'true');
+            await expect(square(fixture.target)).not.toHaveClass(/\blegal\b/);
+            await activate(square(fixture.target));
+            await expect(page.locator('#moves button')).toHaveCount(fixture.moves.length);
+            await expectPiece(fixture.king, 'white', 'king');
+            await expectPiece(fixture.rook, 'white', 'rook');
+            await expectEmpty(fixture.target);
+        }
+        await page.screenshot({ path: test.info().outputPath(`${fixture.name.replace(/[^a-z0-9]+/gi, '-')}.png`) });
+    }
 });
 
 test('stalemate is a draw at 375x812', async ({ page }) => {
