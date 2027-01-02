@@ -20,7 +20,7 @@ const SITES = [
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
 
 for (const site of SITES) {
-    test(`a blocked Turdtris spawn ends the round and keeps every settled cell on ${site.label}`, async ({ page }) => {
+    test(`a blocked Turdtris spawn ends the round and keeps every settled cell on ${site.label}`, async ({ page }, testInfo) => {
         await page.addInitScript(() => localStorage.setItem('turdsuite_guides_seen_v1', JSON.stringify({ 'turdtris.html': true })));
         await page.goto(site.path);
         const play = page.locator('#attractPlay');
@@ -60,6 +60,10 @@ for (const site of SITES) {
         await expect(page.locator('#gameOverOverlay')).toBeVisible();
         await expect(page.locator('#endTitle')).toHaveText('Game Over');
         expect(await page.evaluate(() => playfield[0].slice(3, 7))).toEqual(['T', 'S', 'Z', 'L']);
+        await testInfo.attach('blocked-spawn-390x844', {
+            body: await page.screenshot(),
+            contentType: 'image/png'
+        });
     });
 
     test(`a Turdtris lock onto settled cells ends the round and keeps every settled cell on ${site.label}`, async ({ page }) => {
@@ -76,13 +80,13 @@ for (const site of SITES) {
             rAF = null;
             const settled = ['T', 'S', 'Z', 'L'];
             for (let c = 0; c < settled.length; c++) playfield[0][3 + c] = settled[c];
-            const rowBefore = playfield[0].slice();
-            // A piece resting on the settled row, half of it over settled cells.
+            const boardBefore = playfield.map((row) => row.slice());
+            // The O visits empty (0,2) before colliding with the T at (0,3).
             tetromino = {
                 name: 'O',
                 matrix: tetrominos.O.map((r) => r.slice()),
-                row: -1,
-                col: 5,
+                row: 0,
+                col: 2,
                 rotation: 0,
                 lastActionRotate: false,
                 lastKick: false
@@ -90,14 +94,14 @@ for (const site of SITES) {
             lockPiece();
             return {
                 gameOver,
-                rowBefore,
-                rowAfter: playfield[0].slice(),
+                boardBefore,
+                boardAfter: playfield.map((row) => row.slice()),
                 overlayDisplay: document.getElementById('gameOverOverlay').style.display
             };
         });
         expect(result.gameOver).toBe(true);
-        expect(result.rowBefore.slice(3, 7)).toEqual(['T', 'S', 'Z', 'L']);
-        expect(result.rowAfter).toEqual(result.rowBefore);
+        expect(result.boardBefore[0].slice(2, 7)).toEqual([0, 'T', 'S', 'Z', 'L']);
+        expect(result.boardAfter).toEqual(result.boardBefore);
         expect(result.overlayDisplay).toBe('grid');
         await expect(page.locator('#gameOverOverlay')).toBeVisible();
         await expect(page.locator('#endTitle')).toHaveText('Game Over');
