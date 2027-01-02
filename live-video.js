@@ -2,6 +2,22 @@
     'use strict';
 
     const document = global.document;
+    for (const image of document.querySelectorAll('img[data-festival-fallback]')) {
+        const recoverPreview = () => {
+            const phoneSource = image.parentElement.querySelector('source');
+            if (phoneSource) {
+                phoneSource.remove();
+                image.src = image.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+                return;
+            }
+            image.removeEventListener('error', recoverPreview);
+            image.alt = 'Wildflower Arts & Music Festival poster';
+            image.src = image.dataset.festivalFallback;
+        };
+        image.addEventListener('error', recoverPreview);
+        if (image.complete && !image.naturalWidth) recoverPreview();
+    }
+
     const liveVideoDialog = document.querySelector('#live-video-dialog');
     let liveVideoFrame = liveVideoDialog?.querySelector('[data-video-frame]');
     const liveVideoFrameTemplate = liveVideoFrame?.cloneNode(false);
@@ -198,7 +214,7 @@
                 return;
             }
             if (node.nodeType !== global.Node.ELEMENT_NODE) return;
-            if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('hidden')) return;
+            if (node.matches('[aria-hidden="true"], [hidden], .sr-only')) return;
             const style = global.getComputedStyle(node);
             if (style.display === 'none' || style.visibility === 'hidden') return;
             for (const child of node.childNodes) collect(child);
@@ -242,7 +258,8 @@
             // YouTube while the card opens the in-page player.
             const refreshName = () => {
                 const visible = visibleWords(card);
-                card.setAttribute('aria-label', visible ? `${visible}. ${purpose}` : purpose);
+                const separator = /[.!?]$/.test(visible) ? ' ' : '. ';
+                card.setAttribute('aria-label', visible ? visible + separator + purpose : purpose);
             };
             refreshName();
             // Only these two cards change their visible words after load.
