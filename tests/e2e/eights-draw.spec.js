@@ -32,8 +32,10 @@ test('an unmatched draw keeps a previously playable card available', async ({ pa
     await page.waitForTimeout(650);
     await expect(page.locator('#turnText')).toHaveText('You', { timeout: 500 });
     await expect(page.locator('#passBtn')).toBeEnabled();
+    const pager = page.locator('.mobile-hand-pager');
+    await expect(pager).toBeVisible();
     await expect(match).toBeHidden();
-    await page.getByRole('button', { name: 'Next cards' }).tap();
+    await pager.getByRole('button', { name: 'Next cards' }).tap();
     await expect(match).toBeVisible();
     await expect(match).toHaveClass(/\bplayable\b/);
     await match.tap();
