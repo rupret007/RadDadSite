@@ -516,6 +516,39 @@ test('a starting pawn cannot jump over an occupied square at 390x844', async ({ 
     await expect(page.locator('#board piece.pawn.white').evaluateAll(pieces => pieces.some(p => p.cgKey === 'e4'))).resolves.toBe(false);
 });
 
+test('a bishop interposes against a rook check at 390px and the turn advances', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    const opening = [['e2', 'e4'], ['e7', 'e5'], ['d2', 'd4'], ['e5', 'd4'], ['d1', 'd4'], ['b8', 'c6'],
+        ['d4', 'd1'], ['d7', 'd5'], ['e4', 'd5'], ['d8', 'd5'], ['g1', 'f3'], ['g8', 'f6'],
+        ['a2', 'a3'], ['f8', 'c5'], ['h2', 'h3'], ['e8', 'g8'], ['b1', 'c3'], ['f8', 'e8']];
+    for (const [from, to] of opening) { await move(page, from, to); }
+    await expect(page.locator('#moves button')).toHaveCount(18);
+    await expect(page.locator('#moves button').last()).toHaveText('Re8+');
+    await expect(page.locator('#turn')).toHaveText('White to move · CHECK');
+    // The rook on e8 is the only attacker in this opening. The marker identifies the checked king.
+    await expect(page.locator('.square.checked')).toHaveCount(1);
+    await expect(page.locator('[data-square=e1]')).toHaveClass(/\bchecked\b/);
+    // The block is offered as the f1 bishop's only legal destination.
+    await page.locator('[data-square=f1]').click();
+    await expect(page.locator('.square.legal')).toHaveCount(1);
+    await expect(page.locator('[data-square=e2]')).toHaveClass(/\blegal\b/);
+    await page.locator('[data-square=e2]').click();
+    await expect(page.locator('#moves button')).toHaveCount(19);
+    await expect(page.locator('#moves button').last()).toHaveText('Be2');
+    await expect(page.locator('#turn')).toHaveText('Black to move');
+    await expect(page.locator('.square.checked')).toHaveCount(0);
+    await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /White king/);
+    await expect(page.locator('[data-square=e2]')).toHaveAttribute('aria-label', /White bishop/);
+    await expect(page.locator('[data-square=e8]')).toHaveAttribute('aria-label', /Black rook/);
+    // Only the side to move gets a check marker, so verify White's safety after a quiet reply.
+    await move(page, 'a7', 'a6');
+    await expect(page.locator('#moves button')).toHaveCount(20);
+    await expect(page.locator('#moves button').last()).toHaveText('a6');
+    await expect(page.locator('#turn')).toHaveText('White to move');
+    await expect(page.locator('.square.checked')).toHaveCount(0);
+});
+
 test('a pinned rook cannot move sideways and expose the king to check', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // The page saves its in-memory game when it is unloaded, so the fixture is
