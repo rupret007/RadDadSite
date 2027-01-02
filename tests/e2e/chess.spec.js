@@ -446,6 +446,37 @@ test('stalemate is a draw at 375x812', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('legal kingside castling moves king g1, rook f1 and hands Black the move at 390x844', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, 'local');
+    for (const [from, to] of [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'], ['f1', 'c4'], ['g8', 'f6']]) await move(page, from, to);
+    await page.locator('[data-square=e1]').click();
+    await expect(page.locator('[data-square=g1]')).toHaveAttribute('aria-label', /legal move/);
+    await page.locator('[data-square=g1]').click();
+    await expect(page.locator('#moves button')).toHaveCount(7);
+    await expect(page.locator('#moves button').last()).toHaveText('O-O');
+    await expect(page.locator('#turn')).toHaveText('Black to move');
+    await expect.poll(() => page.locator('cg-board piece').evaluateAll(pieces => pieces
+        .filter(piece => ['e1', 'f1', 'g1', 'h1'].includes(piece.cgKey))
+        .sort((a, b) => a.cgKey.localeCompare(b.cgKey))
+        .map(piece => {
+            // Chessground updates cgKey before the artwork lands on the square.
+            if (piece.cgAnimating) return 'moving';
+            if (!piece.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return 'hidden';
+            const { x, y, width, height } = piece.getBoundingClientRect();
+            const center = document.elementFromPoint(x + width / 2, y + height / 2);
+            const role = ['king', 'rook'].find(name => piece.matches(`.white.${name}`));
+            return { role, key: piece.cgKey, square: center?.closest('[data-square]')?.dataset.square };
+        }))).toEqual([
+        { role: 'rook', key: 'f1', square: 'f1' },
+        { role: 'king', key: 'g1', square: 'g1' }
+    ]);
+    await expect(page.locator('[data-square=e1]')).toHaveAttribute('aria-label', /^e1, empty/);
+    await expect(page.locator('[data-square=f1]')).toHaveAttribute('aria-label', /^f1, White rook/);
+    await expect(page.locator('[data-square=g1]')).toHaveAttribute('aria-label', /^g1, White king/);
+    await expect(page.locator('[data-square=h1]')).toHaveAttribute('aria-label', /^h1, empty/);
+});
+
 test('a replacement rook on h1 does not restore white kingside castling at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     // 1. g4 b5 2. a4 Bb7 3. h4 Bxh1 4. d4 Bd5 5. Nf3 a6 6. Bg2 h6 7. Ng5 h5
